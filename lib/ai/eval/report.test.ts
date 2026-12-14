@@ -101,4 +101,28 @@ describe("renderReport", () => {
     expect(out).toContain("Part scoping");
     expect(out).toContain("| Collateral-change rate | 100.0% | 0.0% |");
   });
+
+  it("renders runtime economics when telemetry is available", () => {
+    const out = renderReport(
+      {
+        model: "gpt-5.4-mini",
+        provider: "openai",
+        generatedAt: "2026-12-14T00:00:00.000Z",
+        metrics: {
+          calls: 2,
+          errors: 0,
+          repaired: 1,
+          averageLatencyMs: 842,
+          inputTokens: 1000,
+          outputTokens: 200,
+          estimatedCostUsd: 0.00165,
+        },
+      },
+      [],
+      [],
+    );
+    expect(out).toContain("## Runtime economics");
+    expect(out).toContain("Average latency: **842 ms**");
+    expect(out).toContain("$0.001650");
+  });
 });

@@ -68,7 +68,7 @@ jobs:
           # but the build does NOT connect to anything. Never put real secrets here.
           DATABASE_URL: "postgresql://user:pass@localhost:5432/db?schema=public"
           AUTH_SECRET: "ci-dummy-not-a-real-secret"
-          ANTHROPIC_API_KEY: "sk-ci-dummy"
+          OPENAI_API_KEY: "sk-ci-dummy"
 
   migrations:
     name: Migrations (apply + drift)

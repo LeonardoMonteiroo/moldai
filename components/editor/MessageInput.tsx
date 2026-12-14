@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { COSTS, MAX_CHAT_MESSAGE_LENGTH } from "@/lib/types";
 import type { PreparedAttachment } from "@/lib/editor/attachment";
@@ -19,17 +19,27 @@ import { AttachmentChips } from "./AttachmentChips";
  * toolbar.
  */
 export function MessageInput({
+  mode = "adjust",
+  showExamples = false,
   disabled,
   attachments,
   onAttachmentsChange,
   onSend,
 }: {
+  mode?: "create" | "adjust";
+  showExamples?: boolean;
   disabled: boolean;
   attachments: PreparedAttachment[];
   onAttachmentsChange: (next: PreparedAttachment[]) => void;
   onSend: (message: string) => void;
 }) {
   const t = useTranslations("MessageInput");
+  const field = useRef<HTMLTextAreaElement>(null);
+  const placeholder = t(
+    mode === "create" ? "createPlaceholder" : "placeholder",
+  );
+  const examples =
+    mode === "create" ? ["skirt", "blouse"] : ["seam", "assembly"];
   const [value, setValue] = useState("");
   // #274: a pick is genuinely async (prepareImage decodes/downscales on a
   // real canvas) -- without this, Enter/Gerar during that window sent the
@@ -47,12 +57,37 @@ export function MessageInput({
 
   return (
     <div className="border-border rounded-card bg-surface border px-3 py-[10px]">
+      {showExamples && !busy && !value && !attachments.length && (
+        <div
+          role="group"
+          aria-label={t("examplesLabel")}
+          className="mb-2 flex flex-wrap gap-1"
+        >
+          {examples.map((key) => (
+            <Button
+              key={key}
+              type="button"
+              variant="outline"
+              size="chrome"
+              className="rounded-pill text-meta px-2"
+              onClick={() => {
+                setValue(t(`examples.${key}.prompt`));
+                field.current?.focus();
+              }}
+            >
+              {t(`examples.${key}.label`)}
+            </Button>
+          ))}
+        </div>
+      )}
       {/* A textarea, not an input: describing a garment ("blusa feminina,
           manga longa, gola V, pence, comprimento 60 cm…") is the app's primary
           interaction, and a single line scrolled it sideways out of view.
           field-sizing-content grows the box; max-h keeps it from eating the
           chat above it. */}
       <Textarea
+        ref={field}
+        aria-label={placeholder}
         value={value}
         disabled={busy}
         onChange={(event) => setValue(event.target.value)}
@@ -66,7 +101,7 @@ export function MessageInput({
         }}
         rows={2}
         maxLength={MAX_CHAT_MESSAGE_LENGTH}
-        placeholder={t("placeholder")}
+        placeholder={placeholder}
         className="max-h-[160px] min-h-0 resize-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
       />
       <div className="mt-[10px] flex items-center gap-[6px]">

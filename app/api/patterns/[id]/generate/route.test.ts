@@ -173,8 +173,12 @@ function ctx(id = "m1") {
   return { params: Promise.resolve({ id }) };
 }
 
+vi.mock("@/lib/analytics/events", () => ({ trackEvent: vi.fn() }));
+import { trackEvent } from "@/lib/analytics/events";
+
 describe("POST /api/patterns/[id]/generate", () => {
   beforeEach(() => {
+    vi.mocked(trackEvent).mockClear();
     state = seedPatternState(t);
     wallet = seedWallet(NOW);
     ownedPatternId = "m1";
@@ -225,6 +229,9 @@ describe("POST /api/patterns/[id]/generate", () => {
     const res = await POST(req({ message: "quero uma camiseta" }), ctx());
     const json = await res.json();
     expect(json.status).toBe("clarify");
+    expect(
+      vi.mocked(trackEvent).mock.calls.map(([event]) => event.name),
+    ).toEqual(["generation_started", "generation_response"]);
     expect(json.state.credits.balance).toBe(balanceBefore);
     expect(state.pattern.version).toBe(versionBefore);
     expect(lastEntries).toEqual([]);
@@ -254,6 +261,9 @@ describe("POST /api/patterns/[id]/generate", () => {
     const res = await POST(req({ message: "camiseta masc" }), ctx());
     const json = await res.json();
     expect(json.status).toBe("ok");
+    expect(
+      vi.mocked(trackEvent).mock.calls.map(([event]) => event.name),
+    ).toEqual(["generation_started", "generation_succeeded", "draft_created"]);
     expect(json.state.credits.balance).toBe(balanceBefore - 1);
     expect(state.pattern.version).toBe(1);
     expect(lastEntries.map((e) => e.type)).toEqual(["debit"]);
@@ -867,6 +877,7 @@ describe("POST /api/patterns/[id]/generate", () => {
     expect(mockPropose.mock.calls[0][1]).toEqual({
       answering: false,
       importContext: undefined,
+      telemetry: expect.any(Function),
     });
     const userTurn = state.chat.find((m) => m.author === "user")!;
     expect(userTurn.hasImage).toBeUndefined();
@@ -903,6 +914,7 @@ describe("POST /api/patterns/[id]/generate", () => {
     expect(mockPropose.mock.calls[0][1]).toEqual({
       answering: false,
       importContext: undefined,
+      telemetry: expect.any(Function),
     });
     const userTurn = state.chat.find((m) => m.author === "user")!;
     expect(userTurn.hasImage).toBeUndefined();

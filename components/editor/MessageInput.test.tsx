@@ -27,6 +27,36 @@ import { prepareImage } from "@/lib/editor/attachment";
 const mockPrepare = prepareImage as unknown as ReturnType<typeof vi.fn>;
 
 describe("MessageInput", () => {
+  it.each(["create", "adjust"] as const)(
+    "lets the user edit a %s example before sending",
+    async (mode) => {
+      const onSend = vi.fn();
+      const example =
+        mode === "create"
+          ? ptBR.MessageInput.examples.skirt
+          : ptBR.MessageInput.examples.seam;
+      renderWithIntl(
+        <MessageInput
+          mode={mode}
+          showExamples
+          disabled={false}
+          attachments={[]}
+          onAttachmentsChange={vi.fn()}
+          onSend={onSend}
+        />,
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: example.label }),
+      );
+      const field = screen.getByRole("textbox");
+      expect(field).toHaveFocus();
+      expect(field).toHaveValue(example.prompt);
+      expect(onSend).not.toHaveBeenCalled();
+      expect(screen.queryByRole("button", { name: example.label })).toBeNull();
+      await userEvent.keyboard(" Tamanho M.{Enter}");
+      expect(onSend).toHaveBeenCalledWith(example.prompt + " Tamanho M.");
+    },
+  );
   // The app's primary interaction is describing a garment; a single-line
   // <input> scrolled a long description sideways with no way to see it.
   it("is a multi-line field", () => {

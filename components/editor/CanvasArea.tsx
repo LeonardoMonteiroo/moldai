@@ -186,14 +186,14 @@ export function CanvasArea() {
 
         <TabsContent
           value="pattern2d"
-          className="pattern-grid bg-paper relative min-h-[300px] overflow-hidden p-[22px]"
+          className="pattern-grid bg-paper relative min-h-[300px] overflow-hidden p-[22px] max-lg:min-h-0"
         >
           <div
             className={[
               // EDCH-03: top-[58px] (Editor.dc.html:227) clears the floating
               // tab bar's ~46px height + margin, replacing the old top-[22px]
               // that assumed a flow-reserved static row above the canvas.
-              "absolute top-[58px] bottom-[22px] left-[22px] transition-[right] duration-200",
+              "absolute top-[58px] bottom-[22px] left-[22px] transition-[right] duration-200 max-sm:top-[86px] max-sm:bottom-[60px]",
               rightOverlayOpen ? "right-[268px]" : "right-[22px]",
             ].join(" ")}
           >
@@ -280,7 +280,7 @@ export function CanvasArea() {
             // (Editor.dc.html:487-489).
             <div
               role="status"
-              className="bg-surface/86 border-border text-muted shadow-card text-meta absolute bottom-4 left-4 z-10 flex h-[30px] items-center gap-2 rounded-full border px-3 backdrop-blur-sm"
+              className="bg-surface/86 border-border text-muted shadow-card text-meta absolute bottom-4 left-4 z-10 flex h-[30px] items-center gap-2 rounded-full border px-3 backdrop-blur-sm max-sm:bottom-14"
             >
               {statusText}
             </div>
@@ -310,19 +310,19 @@ export function CanvasArea() {
           the shared wrapper's clearance. */}
         <TabsContent
           value="proof3d"
-          className="flex min-h-0 flex-1 flex-col pt-[58px]"
+          className="flex min-h-0 flex-1 flex-col pt-[58px] max-sm:pt-[86px]"
         >
           <Proof3DTab />
         </TabsContent>
         <TabsContent
           value="techsheet"
-          className="flex min-h-0 flex-1 flex-col pt-[58px]"
+          className="flex min-h-0 flex-1 flex-col pt-[58px] max-sm:pt-[86px]"
         >
           <TechSheetTab pattern={pattern} />
         </TabsContent>
         <TabsContent
           value="cutplan"
-          className="flex min-h-0 flex-1 flex-col pt-[58px]"
+          className="flex min-h-0 flex-1 flex-col pt-[58px] max-sm:pt-[86px]"
         >
           <CutPlanTab pattern={pattern} />
         </TabsContent>

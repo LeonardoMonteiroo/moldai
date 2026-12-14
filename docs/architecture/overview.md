@@ -6,11 +6,11 @@
 MoldAI is an AI pattern-making product for clothing: chat with an AI to generate/adjust 2D sewing patterns, grade sizes, and export to Audaces/Molde.me/plotter/PDF. This repo is a Next.js app with a real backend:
 
 - **Auth:** see [`auth.md`](auth.md).
-- **Chat:** a real Anthropic API call (`claude-sonnet-5`) interprets the user's request and returns a `GarmentSpec` (garment type + measurement overrides + style); the server validates/clamps that spec and drafts the pattern pieces from it — see [`generation-flow.md`](generation-flow.md).
+- **Chat:** the [configured provider](ai-provider.md) defaults to OpenAI. It interprets the request and can ask a question, explain, decline or propose a `GarmentSpec`. The server validates the spec and drafts the pieces as described in [the generation flow](generation-flow.md).
 - **Patterns:** persisted per account, many per account (the dashboard's list).
-- **Billing:** a real per-account `Wallet` + append-only `Transaction` ledger, shared across the account's patterns — see [`billing.md`](billing.md). The gateway is **Stripe**, behind `PAYMENT_PROVIDER=stripe`; the default is still a **mock** that simulates instant success instead of charging a card, and no live Stripe account has ever been exercised from this repo.
+- **Billing:** a per-account `Wallet` and append-only `Transaction` ledger shared across patterns, described in [billing.md](billing.md). Production uses Stripe. Development defaults to a mock gateway unless `PAYMENT_PROVIDER=stripe` is set. The [sandbox check](../../README.md#stripe-sandbox) covers session creation and simulated webhook processing. Live delivery and payments remain unverified.
 
-Requires `ANTHROPIC_API_KEY`, `DATABASE_URL`, and `AUTH_SECRET` in `.env.local`.
+The default runtime requires `OPENAI_API_KEY`, `DATABASE_URL`, and `AUTH_SECRET` in `.env.local`. See [AI provider configuration](ai-provider.md) for model routing.
 
 ## Scope
 

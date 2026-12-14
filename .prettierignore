@@ -12,4 +12,6 @@ docs/design/screens/
 # committed as emitted. Prettier pads markdown tables, the generator does not,
 # so formatting it makes `npm test` dirty the tree and fail format:check.
 docs/reference/tshirt-benchmark/comparison-report.md
+# Markdown tables emitted by the model comparison runner.
+docs/reference/ai-eval/benchmarks/*.md
 package-lock.json

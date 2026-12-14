@@ -3,7 +3,7 @@ import { staticSectionsFor, buildDynamicSection } from "./prompt";
 import { buildHistory } from "./history";
 import { toolFor, parseRawToolInput } from "./schema";
 import { resolveDecision, type AiDecision } from "./decision";
-import type { ProposeImage, ProposeOptions } from "./options";
+import type { ProposeImage, ProposeOptions, ProposeTelemetry } from "./options";
 import { engineFor } from "@/lib/draft/engine/capability";
 import { getProvider } from "./provider/registry";
 import { LlmProposeError, type LlmCallResult } from "./provider/types";
@@ -23,7 +23,7 @@ const DEFAULT_MAX_TOKENS = 1024;
 // and own the whole request/repair loop directly. Both now live behind
 // lib/ai/provider/{types,registry}.ts, the same split
 // lib/draft/engine/facade.ts already established for the drafting engine --
-// getProvider() reads LLM_PROVIDER (default "anthropic") and every provider
+// getProvider() reads LLM_PROVIDER (default "openai") and every provider
 // implements the identical LlmProvider.propose() contract, repair retry
 // included. Nothing below is provider-specific any more: no SDK import, no
 // cache_control, no tool_use/tool_call parsing.
@@ -36,11 +36,18 @@ export async function proposeGarment(
   // will actually draft the spec this call produces.
   const engine = engineFor(state.pattern.engine);
   const provider = getProvider();
+  const routeOpenAI = provider.id === "openai" && !opts.evalRun;
+  const primary =
+    (routeOpenAI &&
+      state.pattern.pieces.length === 0 &&
+      process.env.OPENAI_DRAFT_MODEL) ||
+    provider.model();
+  let selectedModel = primary;
   const systemDynamic = buildDynamicSection(state, opts);
   const messages = buildHistory(state.chat);
 
   // #276: this whole function is the one seam that covers both the
-  // production Anthropic path and the eval-harness/local-vLLM path -- see
+  // production OpenAI path and the eval-harness/local-vLLM path -- see
   // docs/architecture/ai-provider.md. `result`/`decision`/`caughtError` are
   // read from the `finally` block below to build one Langfuse trace per
   // call, whether it succeeded or threw. traceProposeGarment itself is
@@ -54,6 +61,15 @@ export async function proposeGarment(
   let caughtError: unknown;
   try {
     result = await provider.propose({
+      ...(routeOpenAI && {
+        openai: {
+          primary,
+          fallback: process.env.OPENAI_FALLBACK_MODEL,
+          onFallback: (model: string) => {
+            selectedModel = model;
+          },
+        },
+      }),
       systemStatic: staticSectionsFor(engine),
       systemDynamic,
       tool: toolFor(engine),
@@ -72,13 +88,34 @@ export async function proposeGarment(
     caughtError = err;
     throw err;
   } finally {
+    const finishedAt = Date.now();
+    const telemetry: ProposeTelemetry = {
+      provider: provider.id,
+      model: selectedModel,
+      ...(selectedModel !== primary && { fallbackFrom: primary }),
+      latencyMs: finishedAt - startedAt,
+      repaired:
+        result?.repaired ??
+        (caughtError instanceof LlmProposeError ? caughtError.repaired : false),
+      usage:
+        result?.usage ??
+        (caughtError instanceof LlmProposeError
+          ? caughtError.usage
+          : undefined),
+      error:
+        caughtError instanceof Error
+          ? caughtError.message
+          : caughtError !== undefined
+            ? String(caughtError)
+            : undefined,
+    };
     traceProposeGarment({
       provider: provider.id,
-      model: provider.model(),
+      model: selectedModel,
       source: opts.evalRun ? "eval" : "app",
       decision: decision?.decision,
       startedAt,
-      finishedAt: Date.now(),
+      finishedAt,
       // #276: when the one repair attempt (#261) also fails, propose()
       // throws instead of returning an LlmCallResult -- but both attempts
       // were still real, billed calls. Each provider carries that usage on
@@ -116,5 +153,10 @@ export async function proposeGarment(
           }
         : {}),
     });
+    try {
+      opts.telemetry?.(telemetry);
+    } catch {
+      // An eval observer is diagnostic only; it must never change AI output.
+    }
   }
 }

@@ -12,6 +12,7 @@ import { loadSloper, sloperNotFound } from "@/lib/db/sloper";
 import { patternFromSloper } from "@/lib/slopers/convert";
 import { apiError } from "@/lib/api/errors";
 import { consume } from "@/lib/rate-limit/consume";
+import { trackEvent } from "@/lib/analytics/events";
 
 export async function GET() {
   const gate = await requireUser();
@@ -67,6 +68,11 @@ export async function POST(request: Request) {
       gate.id,
       patternFromSloper(sloper, t),
     );
+    trackEvent({
+      name: "pattern_created",
+      userId: gate.id,
+      metadata: { source: "sloper" },
+    });
     return NextResponse.json({ id });
   }
 
@@ -76,5 +82,10 @@ export async function POST(request: Request) {
   const id = name
     ? await createPattern(gate.id, t, name)
     : await createPattern(gate.id, t);
+  trackEvent({
+    name: "pattern_created",
+    userId: gate.id,
+    metadata: { source: "blank" },
+  });
   return NextResponse.json({ id });
 }

@@ -74,14 +74,16 @@ export function PageHeader({
   ];
 
   return (
-    <header className="bg-surface border-border relative flex items-center gap-4 border-b px-[18px] py-3">
-      <Wordmark />
+    <header className="bg-surface border-border relative flex items-center gap-4 border-b px-[18px] py-3 max-lg:flex-wrap max-lg:gap-2 max-lg:p-2">
+      <div className={title ? "hidden lg:contents" : "contents"}>
+        <Wordmark />
+      </div>
       {/* The separator divides the wordmark from the screen's own identity —
           the back button and the title. The dashboard has neither (it IS "/",
           and its nav column already names the section), so the rule would
           otherwise dangle against the empty spacer. */}
       {(backHref || title) && (
-        <Separator orientation="vertical" className="h-5" />
+        <Separator orientation="vertical" className="h-5 max-lg:hidden" />
       )}
       {backHref && (
         <Button
@@ -106,14 +108,14 @@ export function PageHeader({
         // match against Sidebar.myPatternsLabel-pinned test assertions, the
         // dashboard is left with landmarks only and no h1, which the issue
         // explicitly allows.
-        <div className="flex min-w-0 flex-col gap-px">
+        <div className="flex min-w-0 flex-col gap-px max-lg:flex-1">
           <h1 className="text-control truncate font-semibold">{title}</h1>
           {subtitle && (
             <span className="text-muted text-meta truncate">{subtitle}</span>
           )}
         </div>
       )}
-      <div className="flex-1" />
+      <div className={title ? "hidden lg:block lg:flex-1" : "flex-1"} />
       {credits && (
         // Planos.dc.html's compact pill: a single-line label + a small inline
         // bar + an inline "comprar"-style link, all inside one rounded-full
@@ -127,16 +129,16 @@ export function PageHeader({
               balance: credits.balance,
             })}
           </span>
-          <span className="text-muted text-meta whitespace-nowrap">
+          <span className="text-muted text-meta whitespace-nowrap max-lg:hidden">
             {t("outOfTotal", { total: credits.total })}
           </span>
-          <div className="bg-track h-1 w-11 flex-none overflow-hidden rounded-full">
+          <div className="bg-track h-1 w-11 flex-none overflow-hidden rounded-full max-lg:hidden">
             <div className="bg-olive h-full" style={{ width: `${pct}%` }} />
           </div>
           <Button
             variant="ghost"
             size="chrome"
-            className="text-olive hover:text-olive-dark h-6 flex-none rounded-full px-[9px] font-semibold"
+            className="text-olive hover:text-olive-dark h-6 flex-none rounded-full px-[9px] font-semibold max-lg:hidden"
             onClick={() => router.push("/settings?section=usage")}
           >
             {t("buyCreditsButton")}
@@ -145,8 +147,10 @@ export function PageHeader({
       )}
       {actions && (
         <>
-          <Separator orientation="vertical" className="h-5" />
-          <div className="flex items-center gap-[7px]">{actions}</div>
+          <Separator orientation="vertical" className="h-5 max-lg:hidden" />
+          <div className="flex items-center gap-[7px] max-lg:order-last max-lg:w-full max-lg:justify-center">
+            {actions}
+          </div>
         </>
       )}
       <DropdownMenu>

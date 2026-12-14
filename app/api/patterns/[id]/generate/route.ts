@@ -50,6 +50,7 @@ import {
 import { MAX_IMPORT_CONTEXT_CHARS } from "@/lib/import/reconstructMeta";
 import { requireUser } from "@/lib/auth/guard";
 import { reportError } from "@/lib/observability/report";
+import { trackEvent, type AnalyticsMetadata } from "@/lib/analytics/events";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -132,7 +133,10 @@ export async function POST(request: Request, { params }: Ctx) {
   // request the real UI cannot produce anyway.
   let formSpec: GarmentSpec | null = null;
   if (body.formSpec !== undefined) {
-    formSpec = validateFormSpec(body.formSpec);
+    formSpec = validateFormSpec(
+      body.formSpec,
+      typeof body.importContext === "string" && !!body.importContext.trim(),
+    );
     if (!formSpec) return apiError("invalid_form_spec", 400);
   }
   // The chart this molde should be drafted from, chosen per molde. Read
@@ -232,6 +236,17 @@ export async function POST(request: Request, { params }: Ctx) {
   // itself must never run inside this transaction (see the comment at its
   // call site for why).
   let capturedSpec: GarmentSpec | undefined;
+  let firstDraft = false;
+  let metrics: AnalyticsMetadata = {};
+  trackEvent({
+    name: "generation_started",
+    userId: gate.id,
+    metadata: {
+      hasImages: Boolean(images),
+      answering,
+      hasFormSpec: Boolean(formSpec),
+    },
+  });
 
   let result;
   try {
@@ -297,6 +312,7 @@ export async function POST(request: Request, { params }: Ctx) {
         // seedPatternSizeSnapshot below freezes with a few lines later: one
         // source read twice, not two competing writes.
         const isFirstDraft = state.pattern.pieces.length === 0;
+        firstDraft = isFirstDraft;
         if (isFirstDraft && requestedEngine) {
           state.pattern = { ...state.pattern, engine: requestedEngine };
         }
@@ -318,6 +334,17 @@ export async function POST(request: Request, { params }: Ctx) {
         try {
           const decision = await proposeGarment(state, {
             answering,
+            telemetry(event) {
+              metrics = {
+                provider: event.provider,
+                model: event.model,
+                fallbackFrom: event.fallbackFrom ?? null,
+                latencyMs: event.latencyMs,
+                inputTokens: event.usage?.inputTokens ?? null,
+                outputTokens: event.usage?.outputTokens ?? null,
+                repaired: event.repaired,
+              };
+            },
             ...(preparedImages ? { images: preparedImages } : {}),
             importContext,
             // Told to the model so its own reply text stays coherent and it
@@ -783,9 +810,42 @@ export async function POST(request: Request, { params }: Ctx) {
     // bare, uncoded HTTP 500 with the user's message and optimistic
     // bubble gone.
     console.error("[generate] withPatternAndWallet failed:", err);
+    trackEvent({
+      name: "generation_failed",
+      userId: gate.id,
+      metadata: { ...metrics, reason: "transaction" },
+    });
     return apiError("service_unavailable", 503);
   }
   if (!result) return patternNotFound();
+
+  const generationBody = (await result
+    .clone()
+    .json()
+    .catch(() => null)) as { status?: string } | null;
+  const status = generationBody?.status ?? "unknown";
+  const applied = result.ok && (status === "ok" || status === "conflict");
+  const conversational = ["clarify", "declined", "answered"].includes(status);
+  trackEvent({
+    name: applied
+      ? "generation_succeeded"
+      : conversational
+        ? "generation_response"
+        : "generation_failed",
+    userId: gate.id,
+    metadata: { ...metrics, status },
+  });
+  if (applied) {
+    trackEvent({
+      name: !firstDraft
+        ? "adjustment_applied"
+        : importContext
+          ? "import_completed"
+          : "draft_created",
+      userId: gate.id,
+      metadata: { status },
+    });
+  }
 
   // #264: runs AFTER the primary transaction above has already committed --
   // spec, version and pieces are already saved, and the credit already

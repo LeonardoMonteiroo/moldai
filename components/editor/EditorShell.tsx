@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useEditorStore } from "@/lib/store";
 import { relativeTime } from "@/lib/format";
-import { AppShell, DESKTOP_MEDIA_QUERY } from "@/components/shared/AppShell";
+import { AppShell } from "@/components/shared/AppShell";
 import { ActionErrorNotice } from "@/components/shared/ActionErrorNotice";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -12,36 +12,6 @@ import { ChatPanel } from "./ChatPanel";
 import { CanvasArea } from "./CanvasArea";
 import { HeaderActions } from "./HeaderActions";
 import { PaywallModal } from "./PaywallModal";
-
-/**
- * Local to this file on purpose (CLAUDE.md: no new hook unless two unrelated
- * components genuinely need one) -- the editor is the only screen that swaps
- * its entire content for a notice rather than reflowing, so nothing else
- * needs this. `DESKTOP_MEDIA_QUERY` itself is shared with AppShell's own
- * drawer collapse, so the two can't drift apart on what "desktop" means.
- *
- * Returns the raw tri-state (`null` = "not yet measured") rather than
- * resolving it to a boolean here: the render below treats `null` as
- * "desktop" (so the server-rendered/first-hydration pass never disagrees
- * with itself, at the cost of one frame of the editor on a real narrow
- * viewport before the effect corrects it -- cheaper than a hydration
- * mismatch), but the data-loading effect further down treats `null`
- * differently -- it *waits* rather than assuming, so a real mobile visit
- * never fires the pattern fetch at all.
- */
-function useDesktopMatch() {
-  const [matches, setMatches] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const mql = window.matchMedia(DESKTOP_MEDIA_QUERY);
-    const update = () => setMatches(mql.matches);
-    update();
-    mql.addEventListener("change", update);
-    return () => mql.removeEventListener("change", update);
-  }, []);
-
-  return matches;
-}
 
 export function EditorShell({
   userEmail,
@@ -52,8 +22,7 @@ export function EditorShell({
 }) {
   const t = useTranslations("EditorShell");
   const tf = useTranslations("Format");
-  const desktopMatch = useDesktopMatch();
-  const isDesktop = desktopMatch !== false;
+  const [panel, setPanel] = useState<"chat" | "canvas">("chat");
   const ready = useEditorStore((s) => s.ready);
   const pattern = useEditorStore((s) => s.pattern);
   const credits = useEditorStore((s) => s.credits);
@@ -65,38 +34,8 @@ export function EditorShell({
   const clearError = useEditorStore((s) => s.clearError);
 
   useEffect(() => {
-    // Waits for a definitive "yes" rather than firing on the same
-    // assume-desktop default the render above uses -- a real mobile visit
-    // never issues this fetch at all, since it never reaches `=== true`.
-    if (desktopMatch !== true) return;
     init(patternId);
-  }, [init, patternId, desktopMatch]);
-
-  // The header persists through every one of these states now (it did not
-  // used to -- see CLAUDE.md) -- only the content region swaps. `title` is
-  // omitted rather than guessed at: the pattern's real name isn't known yet
-  // in any of these branches, and AppShell already treats an absent title as
-  // valid (the dashboard's own header has none).
-  //
-  // #119: the desktop gate comes before the load/error/loading checks below
-  // -- a narrow viewport has nothing to gain from the editor's data loading
-  // at all, and showing "Carregando molde…" first would just replace one
-  // unusable screen with another.
-  if (!isDesktop) {
-    return (
-      <AppShell backHref="/" credits={credits} userEmail={userEmail}>
-        <div
-          role="status"
-          className="flex flex-1 flex-col items-center justify-center gap-2 p-[22px] text-center"
-        >
-          <p className="text-control font-semibold">{t("desktopOnlyTitle")}</p>
-          <p className="text-muted text-ui max-w-[320px]">
-            {t("desktopOnlyDescription")}
-          </p>
-        </div>
-      </AppShell>
-    );
-  }
+  }, [init, patternId]);
 
   // A failed load has to be distinguishable from a slow one. Without this the
   // store's `ready` stayed false forever on a rejected fetch and the loading
@@ -131,13 +70,13 @@ export function EditorShell({
       <AppShell backHref="/" credits={credits} userEmail={userEmail}>
         <div role="status" className="flex min-h-0 flex-1">
           <span className="sr-only">{t("loading")}</span>
-          <div className="border-border flex w-[312px] shrink-0 flex-col gap-3 border-r p-4">
+          <div className="border-border flex w-full shrink-0 flex-col gap-3 border-r p-4 lg:w-[312px]">
             <Skeleton className="h-6 w-2/3" />
             {Array.from({ length: 4 }).map((_, i) => (
               <Skeleton key={i} className="h-16 w-full" />
             ))}
           </div>
-          <div className="flex flex-1 items-center justify-center p-[22px]">
+          <div className="hidden flex-1 items-center justify-center p-[22px] lg:flex">
             <Skeleton className="h-full max-h-[500px] w-full max-w-[700px]" />
           </div>
         </div>
@@ -178,9 +117,38 @@ export function EditorShell({
           {/* A notice, not a replacement: the pattern is intact, only the last
               action was not applied. */}
           {error && <ActionErrorNotice onDismiss={clearError} />}
+          <div className="border-border grid grid-cols-2 gap-1 border-b p-1 lg:hidden">
+            {(["chat", "canvas"] as const).map((id) => (
+              <Button
+                key={id}
+                variant={panel === id ? "accent" : "ghost"}
+                aria-pressed={panel === id}
+                onClick={() => setPanel(id)}
+              >
+                {t(id)}
+              </Button>
+            ))}
+          </div>
+          {/* Keep both panels mounted to preserve drafts and zoom across switches. */}
           <div className="flex min-h-0 flex-1">
-            <ChatPanel />
-            <CanvasArea />
+            <div
+              className={
+                panel === "chat"
+                  ? "flex min-h-0 flex-1 lg:contents"
+                  : "hidden lg:contents"
+              }
+            >
+              <ChatPanel />
+            </div>
+            <div
+              className={
+                panel === "canvas"
+                  ? "flex min-h-0 min-w-0 flex-1 lg:contents"
+                  : "hidden lg:contents"
+              }
+            >
+              <CanvasArea />
+            </div>
           </div>
         </AppShell>
       </div>

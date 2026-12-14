@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import * as api from "./api-client";
 import { errorCode } from "./api-client";
+import { trackClientEvent } from "./analytics/client";
 import {
   ChatMessage,
   Credits,
@@ -330,6 +331,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
         lastFailedSend: () => get().sendMessage(message, opts),
         chat: s.chat.filter((m) => !m.id.startsWith("optimistic-")),
       }));
+      trackClientEvent("paywall_shown", { action: "adjust" });
       return;
     }
     clearTimeout(stepTimer);
@@ -460,6 +462,7 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
           retry: () => get().graduateSizes(sizes),
         },
       });
+      trackClientEvent("paywall_shown", { action: "graduate" });
       return;
     }
     set({ graduating: false });

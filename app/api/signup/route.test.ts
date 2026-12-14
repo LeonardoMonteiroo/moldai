@@ -19,6 +19,7 @@ vi.mock("@/lib/mail/send", async () => {
 vi.mock("next-intl/server", () => ({
   getTranslations: vi.fn(async () => (key: string) => key),
 }));
+vi.mock("@/lib/analytics/events", () => ({ trackEvent: vi.fn() }));
 
 import { POST } from "./route";
 import { getUserByEmail, createUser } from "@/lib/db/users";
@@ -26,10 +27,12 @@ import { hashPassword } from "@/lib/auth/hash";
 import { consume } from "@/lib/rate-limit/consume";
 import { issueToken } from "@/lib/db/verification";
 import { sendMail, MailUnavailableError } from "@/lib/mail/send";
+import { trackEvent } from "@/lib/analytics/events";
 
-function req(body: unknown) {
+function req(body: unknown, cookie?: string) {
   return new Request("http://test", {
     method: "POST",
+    headers: cookie ? { cookie } : undefined,
     body: JSON.stringify(body),
   });
 }
@@ -58,6 +61,7 @@ describe("POST /api/signup", () => {
     vi.mocked(consume).mockReset();
     vi.mocked(issueToken).mockReset();
     vi.mocked(sendMail).mockReset();
+    vi.mocked(trackEvent).mockReset();
     vi.mocked(consume).mockResolvedValue({ allowed: true, retryAfterSec: 0 });
     vi.mocked(issueToken).mockResolvedValue("raw-token");
     vi.mocked(sendMail).mockResolvedValue(undefined);
@@ -71,6 +75,17 @@ describe("POST /api/signup", () => {
       email: "novo@moldai.local",
       name: "Leonardo",
       passwordHash: "hashed",
+    });
+  });
+
+  it("associates signup conversion with the anonymous landing visitor", async () => {
+    const res = await POST(req(VALID, "moldai_analytics_id=visitor-123"));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(trackEvent).toHaveBeenCalledWith({
+      name: "signup_completed",
+      userId: "new",
+      anonymousId: "visitor-123",
     });
   });
 

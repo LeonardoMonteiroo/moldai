@@ -1,5 +1,7 @@
 "use client";
 
+import { trackClientEvent } from "@/lib/analytics/client";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -113,7 +115,16 @@ export function LandingNav({ signedIn = false }: { signedIn?: boolean }) {
                 <Link href="/login">{t("nav.login")}</Link>
               </Button>
               <Button asChild size="marketingSm">
-                <Link href="/signup">{t("nav.signup")}</Link>
+                <Link
+                  href="/signup"
+                  onClick={() =>
+                    trackClientEvent("landing_cta_clicked", {
+                      placement: "nav",
+                    })
+                  }
+                >
+                  {t("nav.signup")}
+                </Link>
               </Button>
             </>
           )}
@@ -193,7 +204,15 @@ export function LandingNav({ signedIn = false }: { signedIn?: boolean }) {
                   </Link>
                 </Button>
                 <Button asChild size="marketing">
-                  <Link href="/signup" onClick={() => setOpen(false)}>
+                  <Link
+                    href="/signup"
+                    onClick={() => {
+                      trackClientEvent("landing_cta_clicked", {
+                        placement: "mobile_nav",
+                      });
+                      setOpen(false);
+                    }}
+                  >
                     {t("nav.signup")}
                   </Link>
                 </Button>

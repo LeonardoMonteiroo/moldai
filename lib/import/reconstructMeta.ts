@@ -49,7 +49,11 @@ export function buildReconstructionContext(
       piece.widthCm !== null && piece.heightCm !== null
         ? `${piece.widthCm.toFixed(1)} x ${piece.heightCm.toFixed(1)} cm`
         : "dimensions unknown (file unit not recognized)";
-    lines.push(`- Piece ${piece.key}: ${labelText}, ${dims}`);
+    const seam = piece.seamBoundsCm;
+    const net = seam
+      ? `; sewing outline (net width x height, no seam allowance): ${seam.width.toFixed(1)} x ${seam.height.toFixed(1)} cm`
+      : "";
+    lines.push(`- Piece ${piece.key}: ${labelText}, ${dims}${net}`);
   }
   lines.push(
     "If the labels and measurements together don't clearly indicate a " +

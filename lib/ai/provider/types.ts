@@ -47,6 +47,12 @@ export interface LlmCallOptions {
   /** Attached to the final (user) turn, in order, ahead of its text. */
   images?: LlmImage[];
   maxTokens: number;
+  /** Server-selected OpenAI routing. Never supplied by a request body. */
+  openai?: {
+    primary: string;
+    fallback?: string;
+    onFallback: (model: string) => void;
+  };
 }
 
 export interface LlmUsage {

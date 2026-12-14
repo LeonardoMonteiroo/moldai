@@ -49,7 +49,7 @@ describe("AttachmentChips", () => {
   // visible "em breve" badge -- so the .dxf button's own name AND tooltip
   // carry that explanation instead, and every one of the three keeps a
   // tooltip (an icon with no text beside it always does, per CLAUDE.md).
-  it("enables the photo button, and keeps .dxf disabled with its reason as name and tooltip", () => {
+  it("keeps the current editor open when starting a separate DXF import", () => {
     renderWithIntl(<AttachmentChips attachments={[]} onChange={vi.fn()} />);
 
     const add = screen.getByRole("button", {
@@ -58,14 +58,11 @@ describe("AttachmentChips", () => {
     expect(add).toBeEnabled();
     expect(add).toHaveAttribute("title", ptBR.AttachmentChips.photo);
 
-    const dxf = screen.getByRole("button", {
-      name: ptBR.AttachmentChips.dxfComingSoonTitle,
+    const dxf = screen.getByRole("link", {
+      name: ptBR.AttachmentChips.importDxf,
     });
-    expect(dxf).toBeDisabled();
-    expect(dxf).toHaveAttribute(
-      "title",
-      ptBR.AttachmentChips.dxfComingSoonTitle,
-    );
+    expect(dxf).toHaveAttribute("href", "/import");
+    expect(dxf).toHaveAttribute("target", "_blank");
   });
 
   it("prepares a selected file and reports the resulting list", async () => {

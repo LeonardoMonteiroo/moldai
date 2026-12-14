@@ -8,6 +8,7 @@ import { toPdf, toPdfLayered, type PdfPageSize } from "./pdf";
 import { toPlt } from "./plt";
 import { downloadFile, slug } from "./download";
 import { recordChecklistEvent } from "@/lib/api-client";
+import { trackClientEvent } from "@/lib/analytics/client";
 
 import type { ExportFormat } from "./formats";
 
@@ -20,8 +21,10 @@ function finishDownload(
   filename: string,
   mime: string,
   data: string | Uint8Array,
+  format: ExportFormat,
 ): void {
   downloadFile(filename, mime, data);
+  trackClientEvent("export_completed", { format });
   void recordChecklistEvent("exported").catch(() => {});
 }
 
@@ -47,7 +50,11 @@ export function exportPattern(
   opts: ExportRenderOptions = {},
 ): void {
   if (!pattern.spec || pattern.pieces.length === 0) return;
-  const fail = () => onError?.(t("exportFailed"));
+  trackClientEvent("export_started", { format });
+  const fail = () => {
+    trackClientEvent("export_failed", { format });
+    onError?.(t("exportFailed"));
+  };
 
   // #136: pdf-layered redrafts one model PER graded size (base +
   // sizesApplied) rather than the single `size`-selected model every other
@@ -68,6 +75,7 @@ export function exportPattern(
             `${slug(pattern.name)}-graduado.pdf`,
             "application/pdf",
             bytes,
+            format,
           ),
         )
         .catch(fail);
@@ -93,21 +101,26 @@ export function exportPattern(
   switch (format) {
     case "svg":
       try {
-        finishDownload(`${base}.svg`, "image/svg+xml", toSvg(model));
+        finishDownload(`${base}.svg`, "image/svg+xml", toSvg(model), format);
       } catch {
         fail();
       }
       return;
     case "dxf":
       try {
-        finishDownload(`${base}.dxf`, "image/vnd.dxf", toDxf(model));
+        finishDownload(`${base}.dxf`, "image/vnd.dxf", toDxf(model), format);
       } catch {
         fail();
       }
       return;
     case "dxf-aama":
       try {
-        finishDownload(`${base}-aama.dxf`, "image/vnd.dxf", toDxfAama(model));
+        finishDownload(
+          `${base}-aama.dxf`,
+          "image/vnd.dxf",
+          toDxfAama(model),
+          format,
+        );
       } catch {
         fail();
       }
@@ -116,7 +129,7 @@ export function exportPattern(
       // toPdf is async (pdf-lib); fire-and-forget — doesn't change the void signature
       toPdf(model, "a4", t, { pageSize: opts.pageSize })
         .then((bytes) =>
-          finishDownload(`${base}-a4.pdf`, "application/pdf", bytes),
+          finishDownload(`${base}-a4.pdf`, "application/pdf", bytes, format),
         )
         .catch(fail);
       return;
@@ -131,7 +144,7 @@ export function exportPattern(
         opts.rollWidthCm ? { rollWidthCm: opts.rollWidthCm } : {},
       )
         .then((bytes) =>
-          finishDownload(`${base}-folha.pdf`, "application/pdf", bytes),
+          finishDownload(`${base}-folha.pdf`, "application/pdf", bytes, format),
         )
         .catch(fail);
       return;
@@ -141,6 +154,7 @@ export function exportPattern(
           `${base}.plt`,
           "application/vnd.hp-hpgl",
           toPlt(model, { rollWidthCm: opts.rollWidthCm }),
+          format,
         );
       } catch {
         fail();

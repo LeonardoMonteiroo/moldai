@@ -13,6 +13,7 @@ import { COSTS } from "@/lib/types";
 import { EXPORT_FORMATS } from "@/lib/export/formats";
 import { buildEaseReport } from "@/lib/draft/easeReport";
 import { buildAssemblyOrder } from "@/lib/draft/assembly";
+import { TROUSER_DEFAULT_LENGTH_CM } from "@/lib/draft/trousers";
 import type { Translate } from "@/lib/i18n/translate";
 import { ENGINE_IDS, STYLE_ENUM_FIELDS } from "@/lib/draft/engine/capability";
 import type {
@@ -293,6 +294,11 @@ export function buildDynamicSection(
       ? 'BLANK pattern, no piece created yet. This is a from-scratch request: build the entire GarmentSpec the garment needs, filling every field the request itself did not choose from a sensible default (see the Decision policy\'s ask bullet below — the drafter already has one for each field). Only decision=ask when the request names NOTHING beyond the garment type itself (e.g. "faz uma calça" alone, nothing else): naming even one silhouette, feature, or adjective (a collar, "godê", "apertada") is enough to apply. That rule is about garment REQUESTS — a question still gets decision=explain, blank pattern or not.'
       : "A spec is already applied (below). Treat the request as an adjustment: start from the current spec and return the ENTIRE UPDATED spec with the requested changes.",
   ];
+  if (isEmpty && !opts.answering && !opts.images?.length) {
+    lines.push(
+      'Before choosing defaults, check whether the user supplied any design detail. A request containing just a supported garment name and a verb requires decision="ask". The size table below is not a design choice. Include a usable questions array, e.g. {"decision":"ask","assistantMessage":"Vamos escolher o comprimento?","questions":[{"label":"Qual comprimento você prefere?","options":["Curto","Médio","Longo"],"allowOther":true}]}. Adapt the question and options to the garment and user language.',
+    );
+  }
   if (opts.answering) {
     lines.push(
       "",
@@ -301,12 +307,39 @@ export function buildDynamicSection(
   }
   lines.push(
     "",
+    `Active base size: ${state.pattern.baseSize}. Use this row for measurements, never the first row by position.`,
     "Size table (cm) for this pattern's active size chart:",
     JSON.stringify(state.pattern.sizeTable),
     "",
     "Current pattern spec:",
     JSON.stringify(state.pattern.spec ?? null),
   );
+  const { spec, baseMeasurements, sizeTable, baseSize } = state.pattern;
+  if (!isEmpty && spec) {
+    const lengths =
+      spec.type === "trousers"
+        ? {
+            trouserLengthCm:
+              spec.style.trouserLengthCm ??
+              TROUSER_DEFAULT_LENGTH_CM[spec.gender ?? "female"],
+          }
+        : spec.type === "skirt" || spec.type === "dress"
+          ? {
+              skirtLengthCm:
+                spec.style.skirtLengthCm ??
+                spec.measurementOverrides.skirtLength ??
+                baseMeasurements?.skirtLength ??
+                sizeTable[baseSize]?.skirtLength,
+            }
+          : null;
+    if (lengths) {
+      lines.push(
+        "Current base-size length without seam allowances: " +
+          JSON.stringify(lengths),
+        "For a relative hem edit, add or subtract the requested cm from that length and set the resulting absolute style field. Keep other fields unchanged. Do not change body measurements.",
+      );
+    }
+  }
   // #137: the drafted-ease report -- finished garment girth vs. the frozen
   // sizeTable row, cm/%/fit class, plus cap ease -- so an explain answer
   // about fit can cite real numbers instead of guessing from the spec

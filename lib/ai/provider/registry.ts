@@ -3,12 +3,15 @@ import { anthropicProvider } from "./anthropic";
 import { openaiCompatProvider } from "./openaiCompat";
 
 // Mirrors lib/draft/engine/registry.ts: a flat map, one lookup function.
-export const PROVIDER_IDS = ["anthropic", "local"] as const;
+export const PROVIDER_IDS = ["openai", "anthropic", "local"] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
 
-export const DEFAULT_PROVIDER_ID: ProviderId = "anthropic";
+// OpenAI is the production default. `local` remains as a compatibility alias
+// for the existing vLLM/eval workflow until that workflow is retired.
+export const DEFAULT_PROVIDER_ID: ProviderId = "openai";
 
 const PROVIDERS: Record<ProviderId, LlmProvider> = {
+  openai: openaiCompatProvider,
   anthropic: anthropicProvider,
   local: openaiCompatProvider,
 };

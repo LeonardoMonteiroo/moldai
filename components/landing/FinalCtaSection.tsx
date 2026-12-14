@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PLAN_CREDITS } from "@/lib/billing/plans";
 import { Reveal } from "./reveal";
+import { trackClientEvent } from "@/lib/analytics/client";
 
 // A2 #11 + #12: the risk reversal and the closing CTA, which repeats the
 // hero's promise rather than introducing a new one.
@@ -37,7 +38,14 @@ export function FinalCtaSection() {
             {/* A2 #12: word for word the hero's CTA, credit count and all --
                 the closing ask must not introduce a new promise. */}
             <Button asChild size="marketing">
-              <Link href="/signup">
+              <Link
+                href="/signup"
+                onClick={() =>
+                  trackClientEvent("landing_cta_clicked", {
+                    placement: "final",
+                  })
+                }
+              >
                 {t("finalCta.cta", { credits: PLAN_CREDITS.free })}
               </Link>
             </Button>

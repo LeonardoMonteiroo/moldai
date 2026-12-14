@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PLAN_CREDITS } from "@/lib/billing/plans";
 import { EXPORT_FORMATS } from "@/lib/export/formats";
 import { Reveal } from "./reveal";
+import { trackClientEvent } from "@/lib/analytics/client";
 
 // The hero drops the earlier disabled "Ver um molde real" secondary CTA
 // entirely rather than keeping a permanently-disabled control -- a single
@@ -38,6 +40,9 @@ import { Reveal } from "./reveal";
 // proof is therefore three verifiable facts about the product, each read
 // from the same constants the app bills and exports by.
 export function LandingHero() {
+  useEffect(() => {
+    trackClientEvent("landing_viewed");
+  }, []);
   const t = useTranslations("Landing");
 
   return (
@@ -58,7 +63,12 @@ export function LandingHero() {
 
           <div className="flex flex-col items-start gap-2">
             <Button asChild size="marketing">
-              <Link href="/signup">
+              <Link
+                href="/signup"
+                onClick={() =>
+                  trackClientEvent("landing_cta_clicked", { placement: "hero" })
+                }
+              >
                 {t("hero.primaryCta", { credits: PLAN_CREDITS.free })}
               </Link>
             </Button>

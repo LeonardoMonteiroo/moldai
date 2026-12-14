@@ -4,7 +4,7 @@ import { parseServerEnv, ServerEnvError } from "./env";
 const BASE_DEV_ENV = {
   DATABASE_URL: "postgresql://user:pass@localhost:5432/db",
   AUTH_SECRET: "a".repeat(32),
-  ANTHROPIC_API_KEY: "sk-test",
+  OPENAI_API_KEY: "sk-test",
 };
 
 describe("parseServerEnv", () => {
@@ -34,8 +34,8 @@ describe("parseServerEnv", () => {
     expect(() => parseServerEnv(rest)).toThrow(ServerEnvError);
   });
 
-  it("rejects a missing ANTHROPIC_API_KEY", () => {
-    const { ANTHROPIC_API_KEY: _unused, ...rest } = BASE_DEV_ENV;
+  it("rejects a missing OPENAI_API_KEY", () => {
+    const { OPENAI_API_KEY: _unused, ...rest } = BASE_DEV_ENV;
     expect(() => parseServerEnv(rest)).toThrow(ServerEnvError);
   });
 
@@ -72,12 +72,10 @@ describe("parseServerEnv", () => {
     ).not.toThrow();
   });
 
-  // #269: all four LLM_* vars are optional -- production sets none of them
-  // today, and must keep parsing exactly as before.
-  it("accepts LLM_PROVIDER unset, and rejects an unrecognized value", () => {
+  it("accepts the OpenAI provider and rejects an unrecognized value", () => {
     expect(() => parseServerEnv(BASE_DEV_ENV)).not.toThrow();
     expect(() =>
-      parseServerEnv({ ...BASE_DEV_ENV, LLM_PROVIDER: "openai" }),
+      parseServerEnv({ ...BASE_DEV_ENV, LLM_PROVIDER: "unsupported" }),
     ).toThrow(ServerEnvError);
   });
 
@@ -149,7 +147,6 @@ describe("parseServerEnv", () => {
       const message = (err as ServerEnvError).message;
       expect(message).toContain("DATABASE_URL");
       expect(message).toContain("AUTH_SECRET");
-      expect(message).toContain("ANTHROPIC_API_KEY");
       expect(message).toContain("SMTP_PORT");
     }
   });

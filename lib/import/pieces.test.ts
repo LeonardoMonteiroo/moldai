@@ -44,6 +44,43 @@ const CLOSED_SQUARE_10 = [
 ];
 
 describe("detectPieces", () => {
+  it("distinguishes the paired inner sewing line from the outer cut dimensions", () => {
+    const seam = [
+      "0",
+      "LWPOLYLINE",
+      "8",
+      "SEW",
+      "70",
+      "1",
+      "10",
+      "1",
+      "20",
+      "1",
+      "10",
+      "9",
+      "20",
+      "1",
+      "10",
+      "9",
+      "20",
+      "9",
+      "10",
+      "1",
+      "20",
+      "9",
+    ];
+    const doc = docFrom([...CLOSED_SQUARE_10, ...seam]);
+    const roles = { CUTLAYER: "cut", SEW: "seam" } as const;
+    expect(detectPieces(doc, roles, 1)[0]).toMatchObject({
+      widthCm: 10,
+      heightCm: 10,
+      seamBoundsCm: { width: 8, height: 8 },
+    });
+    expect(detectPieces(doc, roles, null)[0].seamBoundsCm).toBeUndefined();
+    expect(
+      detectPieces(doc, { ...roles, SEW: "ignore" }, 1)[0].seamBoundsCm,
+    ).toBeUndefined();
+  });
   it("returns one entry per closed polyline on a layer resolved to the cut role", () => {
     const doc = docFrom([
       ...CLOSED_SQUARE_10,

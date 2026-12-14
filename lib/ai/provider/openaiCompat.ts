@@ -8,8 +8,8 @@ import type {
 } from "./types";
 import { sumUsage, LlmProposeError } from "./types";
 
-// The self-hosted path: talks to any OpenAI Chat Completions-compatible
-// server (vLLM's own `--enable-prefix-caching`, or a wider gateway) over
+// Talks to OpenAI's Chat Completions API, while retaining compatibility with
+// any OpenAI-compatible gateway (including the existing local vLLM setup) over
 // plain fetch -- no SDK dependency, the same reason lib/billing/stripe.ts's
 // own precedent comment (lib/ai/index.ts, before the provider facade) says
 // "one file per external SDK": this one has none, on purpose, since adding
@@ -88,22 +88,50 @@ function withImages(
 }
 
 function baseUrl(): string {
-  return process.env.LLM_BASE_URL ?? "http://localhost:8000/v1";
+  const url =
+    process.env.LLM_PROVIDER === "local"
+      ? process.env.LLM_BASE_URL || "http://localhost:8000/v1"
+      : process.env.OPENAI_BASE_URL || "https://api.openai.com/v1";
+  return url.replace(/\/+$/, "");
 }
 
 function apiKey(): string {
-  return process.env.LLM_API_KEY ?? "not-needed";
+  return (
+    (process.env.LLM_PROVIDER === "local"
+      ? process.env.LLM_API_KEY
+      : process.env.OPENAI_API_KEY) || ""
+  );
 }
 
 function model(): string {
-  return process.env.LLM_MODEL ?? "local-model";
+  if (process.env.LLM_PROVIDER === "local") {
+    if (!process.env.LLM_MODEL)
+      throw new Error("Local provider requires LLM_MODEL");
+    return process.env.LLM_MODEL;
+  }
+  return process.env.OPENAI_MODEL || "gpt-5.4-mini";
 }
+
+function tokenLimit(
+  maxTokens: number,
+  selected: string,
+): Record<string, number> {
+  // OpenAI's current GPT-5 family uses the non-deprecated field. Keep the
+  // legacy field for local gateways and older compatible models, whose
+  // servers may reject max_completion_tokens even though the semantics match.
+  return selected.startsWith("gpt-5")
+    ? { max_completion_tokens: maxTokens }
+    : { max_tokens: maxTokens };
+}
+
+class TemporaryServiceError extends Error {}
 
 async function chatCompletion(
   messages: ChatMessage[],
   opts: LlmCallOptions,
   maxTokens: number,
   timeoutMs: number,
+  selected: string,
 ): Promise<ChatCompletionResponse> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -115,8 +143,8 @@ async function chatCompletion(
         authorization: `Bearer ${apiKey()}`,
       },
       body: JSON.stringify({
-        model: model(),
-        max_tokens: maxTokens,
+        model: selected,
+        ...tokenLimit(maxTokens, selected),
         messages: [
           {
             role: "system",
@@ -142,9 +170,12 @@ async function chatCompletion(
       signal: controller.signal,
     });
     if (!resp.ok) {
-      throw new Error(
-        `local LLM endpoint returned ${resp.status}: ${await resp.text()}`,
-      );
+      if ([500, 502, 503, 504].includes(resp.status)) {
+        throw new TemporaryServiceError(
+          `OpenAI-compatible endpoint returned ${resp.status}`,
+        );
+      }
+      throw new Error(`OpenAI-compatible endpoint returned ${resp.status}`);
     }
     return (await resp.json()) as ChatCompletionResponse;
   } finally {
@@ -197,8 +228,9 @@ function buildRepairMessages(
   ];
 }
 
-const DEFAULT_TIMEOUT_MS = 60_000; // a local model is expected to be slower
-const REPAIR_TIMEOUT_MS = 20_000;
+// Leave time in the 30s wallet transaction for drafting and persistence.
+const PRIMARY_MS = 16_000;
+const RETRY_MS = 8_000;
 const REPAIR_MAX_TOKENS_ON_TRUNCATION = 2048;
 
 // #276: tolerant of a mock response with no `usage` field (every existing
@@ -213,12 +245,47 @@ function toUsage(usage: ChatCompletionResponse["usage"]): LlmUsage | undefined {
 
 async function propose(opts: LlmCallOptions): Promise<LlmCallResult> {
   const messages = withImages(opts.messages, opts.images);
-  const resp = await chatCompletion(
-    messages,
-    opts,
-    opts.maxTokens,
-    DEFAULT_TIMEOUT_MS,
-  );
+  const local = process.env.LLM_PROVIDER === "local";
+  const route = local ? undefined : opts.openai;
+  const selected = route?.primary || model();
+  let resp: ChatCompletionResponse;
+  try {
+    resp = await chatCompletion(
+      messages,
+      opts,
+      opts.maxTokens,
+      local ? 60_000 : PRIMARY_MS,
+      selected,
+    );
+  } catch (err) {
+    // One second attempt total. Never retry quota, authentication, client
+    // errors or an ambiguous network timeout, and never change endpoints.
+    if (
+      !(err instanceof TemporaryServiceError) ||
+      !route?.fallback ||
+      route.fallback === selected
+    )
+      throw err;
+    route.onFallback(route.fallback);
+    const backup = await chatCompletion(
+      messages,
+      opts,
+      opts.maxTokens,
+      RETRY_MS,
+      route.fallback,
+    );
+    try {
+      return {
+        toolInput: parseArguments(extractToolCall(backup)),
+        usage: toUsage(backup.usage),
+        repaired: false,
+      };
+    } catch {
+      throw new LlmProposeError("Invalid fallback tool response", {
+        usage: toUsage(backup.usage),
+      });
+    }
+  }
 
   try {
     const call = extractToolCall(resp);
@@ -244,7 +311,8 @@ async function propose(opts: LlmCallOptions): Promise<LlmCallResult> {
         repairMessages,
         opts,
         repairMaxTokens,
-        REPAIR_TIMEOUT_MS,
+        local ? 20_000 : RETRY_MS,
+        selected,
       );
     } catch (repairErr) {
       // #276: the repair call itself failed (e.g. a network/timeout error)
@@ -284,7 +352,9 @@ async function propose(opts: LlmCallOptions): Promise<LlmCallResult> {
 }
 
 export const openaiCompatProvider: LlmProvider = {
-  id: "local",
+  get id() {
+    return process.env.LLM_PROVIDER === "local" ? "local" : "openai";
+  },
   model,
   propose,
 };

@@ -33,7 +33,10 @@ import { STYLE_FIELDS_BY_TYPE } from "@/lib/draft/formFields";
  * rewriting the garment. Answering `null` (and, at the route, 400) rather
  * than guessing is the only shape where the merge cannot do that.
  */
-export function validateFormSpec(raw: unknown): GarmentSpec | null {
+export function validateFormSpec(
+  raw: unknown,
+  imported = false,
+): GarmentSpec | null {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
     return null;
   }
@@ -56,6 +59,15 @@ export function validateFormSpec(raw: unknown): GarmentSpec | null {
   // itself: every value written is already that exact field's validated
   // value, and the only reason TS cannot see it is that `field` is a union.
   const style: Record<string, unknown> = {};
+  if (
+    imported &&
+    (validated.type === "skirt" || validated.type === "trousers")
+  ) {
+    const field =
+      validated.type === "skirt" ? "skirtLengthCm" : "trouserLengthCm";
+    const value = validated.style[field];
+    if (value !== undefined && value === rawStyle[field]) style[field] = value;
+  }
   for (const field of STYLE_FIELDS_BY_TYPE[validated.type]) {
     const value = validated.style[field];
     if (value === undefined) continue;

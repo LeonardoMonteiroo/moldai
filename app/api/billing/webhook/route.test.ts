@@ -128,6 +128,7 @@ function stripeEvent(type: string, object: unknown): Stripe.Event {
 function topupSession(paymentIntentId = "pi_topup") {
   return stripeEvent("checkout.session.completed", {
     mode: "payment",
+    payment_status: "paid",
     metadata: buildPurchaseMetadata("u1", { type: "topup" }),
     payment_intent: paymentIntentId,
   });

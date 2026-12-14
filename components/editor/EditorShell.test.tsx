@@ -313,10 +313,7 @@ describe("EditorShell header actions (moved from Footer)", () => {
   });
 });
 
-// #119: the editor stays desktop-only rather than becoming genuinely
-// responsive -- below the breakpoint it has to say so on screen instead of
-// rendering the chat+canvas layout broken or blank.
-describe("EditorShell desktop-only gate (#119)", () => {
+describe("EditorShell responsive panels", () => {
   beforeEach(() => {
     useEditorStore.setState({
       patternId: "p1",
@@ -336,45 +333,20 @@ describe("EditorShell desktop-only gate (#119)", () => {
     });
   });
 
-  it("shows the desktop-only notice instead of the editor below the breakpoint", () => {
-    stubMatchMedia(false);
-
-    renderWithIntl(<EditorShell userEmail="user@example.com" patternId="p1" />);
-
-    expect(screen.getByRole("status")).toHaveTextContent(
-      ptBR.EditorShell.desktopOnlyTitle,
-    );
-    expect(
-      screen.getByText(ptBR.EditorShell.desktopOnlyDescription),
-    ).toBeInTheDocument();
-    // The real editor never mounts -- not hidden, just not rendered.
-    expect(screen.queryByText("Vestido")).not.toBeInTheDocument();
-    // The header persists even here -- only the content region swaps.
-    expect(screen.getByRole("banner")).toBeInTheDocument();
-  });
-
-  it("renders the normal editor at and above the breakpoint", () => {
-    stubMatchMedia(true);
-
-    renderWithIntl(<EditorShell userEmail="user@example.com" patternId="p1" />);
-
-    expect(
-      screen.queryByText(ptBR.EditorShell.desktopOnlyTitle),
-    ).not.toBeInTheDocument();
-    expect(screen.getByText("Vestido")).toBeInTheDocument();
-  });
-
-  // #119 review: the pattern fetch used to fire unconditionally on mount,
-  // before the gate above could even decide -- a real mobile visit issued a
-  // full GET purely to immediately discard it in favour of the notice.
-  it("never fetches the pattern below the breakpoint", async () => {
+  it("loads once and switches between conversation and pattern on mobile", async () => {
     stubMatchMedia(false);
     vi.mocked(fetchPattern).mockClear();
-
     renderWithIntl(<EditorShell userEmail="user@example.com" patternId="p1" />);
-
-    await screen.findByText(ptBR.EditorShell.desktopOnlyTitle);
-    expect(fetchPattern).not.toHaveBeenCalled();
+    const chat = screen.getByRole("button", { name: ptBR.EditorShell.chat });
+    const canvas = screen.getByRole("button", {
+      name: ptBR.EditorShell.canvas,
+    });
+    expect(chat).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(canvas);
+    expect(canvas).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(chat);
+    expect(screen.getByText("Vestido")).toBeInTheDocument();
+    expect(fetchPattern).toHaveBeenCalledTimes(1);
   });
 
   it("still fetches the pattern at and above the breakpoint", async () => {

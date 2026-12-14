@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 export function ChatPanel() {
   const t = useTranslations("ChatPanel");
   const chat = useEditorStore((s) => s.chat);
+  const hasPieces = useEditorStore((s) => Boolean(s.pattern?.pieces.length));
   const conflict = useEditorStore((s) => s.conflict);
   const generationStatus = useEditorStore((s) => s.generationStatus);
   const generationStepIndex = useEditorStore((s) => s.generationStepIndex);
@@ -50,7 +51,7 @@ export function ChatPanel() {
   const tSteps = useTranslations("GeneratingOverlay");
 
   return (
-    <div className="bg-surface border-border flex min-h-0 w-[312px] shrink-0 flex-col border-r">
+    <div className="bg-surface border-border flex min-h-0 w-full shrink-0 flex-col border-r lg:w-[312px]">
       {/* No header bar: Editor.dc.html's chat column starts straight at the
           first bubble. The old "CONVERSA / MoldAI v2 Pro" strip also stated a
           capability that does not exist -- lib/billing/plans.ts marks
@@ -159,6 +160,12 @@ export function ChatPanel() {
           </div>
         ) : (
           <MessageInput
+            mode={hasPieces ? "adjust" : "create"}
+            showExamples={
+              !conflict &&
+              generationStatus === "idle" &&
+              !chat.at(-1)?.questions?.length
+            }
             disabled={isGenerating}
             attachments={attachments}
             onAttachmentsChange={setAttachments}

@@ -9,6 +9,9 @@ import { verifyPassword } from "@/lib/auth/hash";
 import { consume, reset } from "@/lib/rate-limit/consume";
 import { clientIp } from "@/lib/rate-limit/ip";
 import { secureCookiesForEnv } from "@/lib/auth/cookies";
+import { cookies } from "next/headers";
+import { ANALYTICS_COOKIE_NAME } from "@/lib/analytics/identity";
+import { trackEvent } from "@/lib/analytics/events";
 
 // Auth.js surfaces a CredentialsSignin subclass's `code` to the caller, so
 // /login can tell these apart instead of showing "senha inválida" for both.
@@ -29,6 +32,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   // storage stays JWT (below), so Session/VerificationToken are never
   // actually written. See docs/decisions/auth.md.
   adapter: PrismaAdapter(prisma),
+  events: {
+    // Credentials signup is handled by /api/signup. Auth.js fires createUser
+    // only for a new adapter user, not for a returning Google login.
+    async createUser({ user }) {
+      if (!user.id) return;
+      const jar = await cookies().catch(() => undefined);
+      trackEvent({
+        name: "signup_completed",
+        userId: user.id,
+        anonymousId: jar?.get(ANALYTICS_COOKIE_NAME)?.value,
+        metadata: { source: "oauth" },
+      });
+    },
+  },
   // Self-hosted (Docker/`next start`): Auth.js v5 only trusts the host
   // automatically in dev. In production, without this every auth request fails with UntrustedHost.
   trustHost: true,

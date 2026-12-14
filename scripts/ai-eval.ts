@@ -42,6 +42,7 @@ import {
 import { renderReport } from "../lib/ai/eval/report";
 import type { AiDecision } from "../lib/ai/decision";
 import type { PatternState, GarmentSpec } from "../lib/types";
+import type { ProposeTelemetry } from "../lib/ai/options";
 
 const REPORT_PATH = resolve(__dirname, "../docs/reference/ai-eval/report.md");
 
@@ -60,6 +61,60 @@ function parseArgs(argv: string[]) {
 }
 
 const ARGS = parseArgs(process.argv.slice(2));
+const TELEMETRY: ProposeTelemetry[] = [];
+
+function captureTelemetry(event: ProposeTelemetry) {
+  TELEMETRY.push(event);
+}
+
+function metricsForReport(model: string) {
+  const inputTokens = TELEMETRY.reduce(
+    (sum, event) => sum + (event.usage?.inputTokens ?? 0),
+    0,
+  );
+  const outputTokens = TELEMETRY.reduce(
+    (sum, event) => sum + (event.usage?.outputTokens ?? 0),
+    0,
+  );
+  const latencyMs = TELEMETRY.reduce((sum, event) => sum + event.latencyMs, 0);
+  const pricing = readPricing(model);
+  return {
+    calls: TELEMETRY.length,
+    errors: TELEMETRY.filter((event) => event.error).length,
+    repaired: TELEMETRY.filter((event) => event.repaired).length,
+    averageLatencyMs: TELEMETRY.length ? latencyMs / TELEMETRY.length : 0,
+    inputTokens,
+    outputTokens,
+    estimatedCostUsd: pricing
+      ? (inputTokens * pricing.input + outputTokens * pricing.output) /
+        1_000_000
+      : undefined,
+  };
+}
+
+function readPricing(model: string): { input: number; output: number } | null {
+  const raw = process.env.AI_MODEL_PRICING_JSON;
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Record<
+      string,
+      { input?: unknown; output?: unknown }
+    >;
+    const value = parsed[model];
+    if (
+      !value ||
+      typeof value.input !== "number" ||
+      typeof value.output !== "number" ||
+      value.input < 0 ||
+      value.output < 0
+    ) {
+      return null;
+    }
+    return { input: value.input, output: value.output };
+  } catch {
+    return null;
+  }
+}
 
 function logMismatch(decision: AiDecision) {
   if (!ARGS.verbose) return;
@@ -105,6 +160,7 @@ async function runGeneration(): Promise<GenerationResult[]> {
       const decision = await proposeGarment(state, {
         answering: false,
         evalRun: true,
+        telemetry: captureTelemetry,
       });
       const result = scoreGeneration(testCase, decision, (spec: GarmentSpec) =>
         draftSucceeds(
@@ -180,6 +236,7 @@ async function runEditing(scoped: boolean): Promise<EditingResult[]> {
       const decision = await proposeGarment(state, {
         answering: false,
         evalRun: true,
+        telemetry: captureTelemetry,
         ...(partScope ? { partScope } : {}),
       });
       const result = scoreEditing(testCase, decision.spec);
@@ -219,6 +276,9 @@ async function main() {
     ? EDITING_CASES.filter((c) => ARGS.only!.has(c.id)).length
     : EDITING_CASES.length;
   const caseCount = generationCount + editingCount * 2;
+  if (ARGS.only && generationCount + editingCount !== ARGS.only.size) {
+    throw new Error("Unknown or empty fixture selection");
+  }
   console.log(
     `Spending real tokens against provider "${provider.id}" (${provider.model()}): ${caseCount} calls, each with up to one repair retry.\n`,
   );
@@ -232,6 +292,7 @@ async function main() {
       model: provider.model(),
       provider: provider.id,
       generatedAt: new Date().toISOString(),
+      metrics: metricsForReport(provider.model()),
     },
     generationResults,
     editingResults,
@@ -241,15 +302,24 @@ async function main() {
   // #252: a --only run must never overwrite the committed baseline with a
   // partial report -- print it instead, the same reason a filtered vitest
   // run doesn't rewrite a coverage summary.
-  if (ARGS.only) {
+  const benchmarkPath = process.env.AI_BENCHMARK_REPORT;
+  if (
+    TELEMETRY.some((event) => event.error) ||
+    TELEMETRY.length !== caseCount
+  ) {
+    console.log(report);
+    throw new Error("Incomplete evaluation. No report replaced.");
+  }
+  if (ARGS.only && !benchmarkPath) {
     console.log(`\n--only was set -- report NOT written, printed below:\n`);
     console.log(report);
     return;
   }
 
-  mkdirSync(dirname(REPORT_PATH), { recursive: true });
-  writeFileSync(REPORT_PATH, report, "utf8");
-  console.log(`\nReport written to ${REPORT_PATH}`);
+  const destination = benchmarkPath || REPORT_PATH;
+  mkdirSync(dirname(destination), { recursive: true });
+  writeFileSync(destination, report, "utf8");
+  console.log(`\nReport written to ${destination}`);
 }
 
 main().catch((err) => {

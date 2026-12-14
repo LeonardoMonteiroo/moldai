@@ -31,6 +31,7 @@ import {
   StripeGatewayError,
 } from "@/lib/billing/stripe";
 import { reportError } from "@/lib/observability/report";
+import { trackEvent } from "@/lib/analytics/events";
 
 // #179/#206: the checkout's *price* comes straight from
 // lib/billing/plans.ts -- PLAN_PRICE_CENTS[purchase.plan] for a subscribe
@@ -100,6 +101,11 @@ export async function POST(request: Request) {
     return apiError("invalid_purchase_type", 400);
   }
   const type = body.type;
+  trackEvent({
+    name: "checkout_started",
+    userId: gate.id,
+    metadata: { type, provider: getPaymentProvider() },
+  });
   const patternId = typeof body.patternId === "string" ? body.patternId : null;
   const now = new Date();
 
@@ -258,6 +264,11 @@ export async function POST(request: Request) {
       cancelUrl: returnUrl,
     });
 
+    trackEvent({
+      name: "checkout_session_created",
+      userId: gate.id,
+      metadata: { type, provider: "stripe" },
+    });
     return NextResponse.json({ status: "redirect", url: session.url });
   } catch (err) {
     reportError("billing-purchase", err, { userId: gate.id, type });

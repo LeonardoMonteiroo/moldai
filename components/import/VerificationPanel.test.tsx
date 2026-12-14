@@ -102,6 +102,46 @@ describe("VerificationPanel — balance line", () => {
 });
 
 describe("VerificationPanel — real Importar molde", () => {
+  it.each([false, true])(
+    "uses the net panel height only if confirmed (%s)",
+    async (confirmed) => {
+      const create = vi.fn(async () => "p1");
+      useImportStore.setState({
+        createPatternFromImport: create,
+        pieces: [
+          {
+            key: "0",
+            widthCm: 56,
+            heightCm: 70,
+            seamBoundsCm: { width: 54, height: 68 },
+          },
+        ],
+        pieceLabels: { "0": { label: "skirtFront" } },
+      });
+      const user = userEvent.setup();
+      renderWithIntl(<VerificationPanel />);
+      const box = screen.getByRole("checkbox", {
+        name: tImport("confirmSkirt", { length: 68 }),
+      });
+      expect(box).not.toBeChecked();
+      if (confirmed) await user.click(box);
+      await user.click(
+        screen.getByRole("button", {
+          name: tImport("createButton", { cost: COSTS.adjust }),
+        }),
+      );
+      await waitFor(() => expect(create).toHaveBeenCalledOnce());
+      expect(create.mock.calls[0].at(3)).toEqual(
+        confirmed
+          ? {
+              type: "skirt",
+              style: { skirtLengthCm: 68 },
+              measurementOverrides: {},
+            }
+          : undefined,
+      );
+    },
+  );
   it("shows the button enabled with its cost, once pieceCount > 0", () => {
     renderWithIntl(<VerificationPanel />);
     const button = screen.getByRole("button", {

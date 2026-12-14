@@ -1,5 +1,7 @@
 "use client";
 
+import { trackClientEvent } from "@/lib/analytics/client";
+
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -80,7 +82,16 @@ export function CreditsSection() {
             {t("credits.planNote")}
           </p>
           <Button asChild size="marketing" className="w-full">
-            <Link href="/signup">{t("credits.planCta")}</Link>
+            <Link
+              href="/signup"
+              onClick={() =>
+                trackClientEvent("landing_cta_clicked", {
+                  placement: "credits",
+                })
+              }
+            >
+              {t("credits.planCta")}
+            </Link>
           </Button>
           <span className="text-olive text-sm text-pretty">
             {t("credits.planUpsell", {

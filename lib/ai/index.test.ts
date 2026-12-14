@@ -148,6 +148,25 @@ describe("proposeGarment: Langfuse tracing (#276)", () => {
     expect(typeof call.finishedAt).toBe("number");
   });
 
+  it("emits eval telemetry with the same usage and repair facts", async () => {
+    propose.mockResolvedValue({
+      toolInput: { decision: "decline", assistantMessage: "x" },
+      usage: { inputTokens: 12, outputTokens: 4 },
+      repaired: true,
+    });
+    const telemetry = vi.fn();
+    await proposeGarment(baseState, { answering: false, telemetry });
+    expect(telemetry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: "fake",
+        model: "fake-model",
+        latencyMs: expect.any(Number),
+        usage: { inputTokens: 12, outputTokens: 4 },
+        repaired: true,
+      }),
+    );
+  });
+
   // #276 AC: npm run eval:ai runs must be distinguishable from the generate
   // route's own production traffic.
   it("tags the trace source as 'eval' only when the caller sets evalRun", async () => {

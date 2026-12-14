@@ -453,17 +453,37 @@ describe("parseGatewayEvent", () => {
     interval: "month",
   });
 
-  it("maps a completed one-off session to topupPaid with its payment intent", () => {
+  it.each([
+    "checkout.session.completed",
+    "checkout.session.async_payment_succeeded",
+  ])("credits a paid %s with its payment intent", (type) => {
     expect(
       parseGatewayEvent(
-        event("checkout.session.completed", {
+        event(type, {
           mode: "payment",
+          payment_status: "paid",
           metadata: topupMeta,
           payment_intent: "pi_1",
         }),
       ),
     ).toEqual({ kind: "topupPaid", userId: "u1", paymentIntentId: "pi_1" });
   });
+
+  it.each(["unpaid", "no_payment_required", undefined])(
+    "withholds credits for status %s",
+    (payment_status) => {
+      expect(
+        parseGatewayEvent(
+          event("checkout.session.completed", {
+            mode: "payment",
+            payment_status,
+            metadata: topupMeta,
+            payment_intent: "pi_wait",
+          }),
+        ).kind,
+      ).toBe("ignored");
+    },
+  );
 
   // A subscription is credited from invoice.paid, NOT from the session --
   // crediting both would be two wallet mutations for one purchase.

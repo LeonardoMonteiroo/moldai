@@ -4,6 +4,10 @@ import { LlmProposeError } from "./types";
 import { openaiCompatProvider } from "./openaiCompat";
 
 const ORIGINAL_ENV = {
+  LLM_PROVIDER: process.env.LLM_PROVIDER,
+  OPENAI_BASE_URL: process.env.OPENAI_BASE_URL,
+  OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+  OPENAI_MODEL: process.env.OPENAI_MODEL,
   LLM_BASE_URL: process.env.LLM_BASE_URL,
   LLM_API_KEY: process.env.LLM_API_KEY,
   LLM_MODEL: process.env.LLM_MODEL,
@@ -69,14 +73,17 @@ function baseOpts(overrides: Partial<LlmCallOptions> = {}): LlmCallOptions {
 // actually answered the call.
 describe("openaiCompatProvider.model", () => {
   // Restored by the file-level afterEach above -- no second copy needed.
-  it("reflects LLM_MODEL when set", () => {
+  it("uses the local model even when OpenAI is configured", () => {
+    process.env.LLM_PROVIDER = "local";
+    process.env.OPENAI_MODEL = "gpt-5.4-mini";
     process.env.LLM_MODEL = "qwen-test";
     expect(openaiCompatProvider.model()).toBe("qwen-test");
   });
 
-  it("defaults to 'local-model' when unset", () => {
+  it("defaults to the production OpenAI model when unset", () => {
+    delete process.env.OPENAI_MODEL;
     delete process.env.LLM_MODEL;
-    expect(openaiCompatProvider.model()).toBe("local-model");
+    expect(openaiCompatProvider.model()).toBe("gpt-5.4-mini");
   });
 });
 
@@ -135,8 +142,8 @@ describe("openaiCompatProvider.propose", () => {
   });
 
   it("posts to LLM_BASE_URL's /chat/completions with a bearer auth header", async () => {
-    process.env.LLM_BASE_URL = "http://gpu-box:8000/v1";
-    process.env.LLM_API_KEY = "secret-key";
+    process.env.OPENAI_BASE_URL = "http://gpu-box:8000/v1";
+    process.env.OPENAI_API_KEY = "secret-key";
     vi.mocked(fetch).mockResolvedValue(
       jsonResponse(
         chatResp([{ name: "propose_garment", arguments: JSON.stringify({}) }]),
@@ -151,6 +158,9 @@ describe("openaiCompatProvider.propose", () => {
   });
 
   it("defaults base URL, api key, and model when unset", async () => {
+    delete process.env.OPENAI_BASE_URL;
+    delete process.env.OPENAI_API_KEY;
+    delete process.env.OPENAI_MODEL;
     delete process.env.LLM_BASE_URL;
     delete process.env.LLM_API_KEY;
     delete process.env.LLM_MODEL;
@@ -161,18 +171,41 @@ describe("openaiCompatProvider.propose", () => {
     );
     await openaiCompatProvider.propose(baseOpts());
     const [url, init] = vi.mocked(fetch).mock.calls[0];
-    expect(url).toBe("http://localhost:8000/v1/chat/completions");
+    expect(url).toBe("https://api.openai.com/v1/chat/completions");
     const headers = init?.headers as Record<string, string>;
-    expect(headers.authorization).toBe("Bearer not-needed");
+    expect(headers.authorization).toBe("Bearer ");
     const body = JSON.parse(init?.body as string);
-    expect(body.model).toBe("local-model");
-    expect(openaiCompatProvider.model()).toBe("local-model");
+    expect(body.model).toBe("gpt-5.4-mini");
+    expect(body.max_completion_tokens).toBe(1024);
+    expect(body.max_tokens).toBeUndefined();
+    expect(openaiCompatProvider.model()).toBe("gpt-5.4-mini");
   });
 
-  it("model() reflects LLM_MODEL when set", () => {
-    process.env.LLM_MODEL = "qwen-test";
-    expect(openaiCompatProvider.model()).toBe("qwen-test");
-  });
+  it.each(["openai", "local"])(
+    "isolates credentials for %s",
+    async (provider) => {
+      process.env.LLM_PROVIDER = provider;
+      process.env.OPENAI_BASE_URL = "";
+      process.env.OPENAI_API_KEY = "cloud-test";
+      process.env.LLM_BASE_URL = "http://localhost:8000/v1";
+      process.env.LLM_API_KEY = "local-test";
+      process.env.LLM_MODEL = "local-test";
+      vi.mocked(fetch).mockResolvedValue(
+        jsonResponse(chatResp([{ name: TOOL.name, arguments: "{}" }])),
+      );
+      await openaiCompatProvider.propose(baseOpts());
+      const [url, init] = vi.mocked(fetch).mock.calls[0];
+      const local = provider === "local";
+      expect(url).toBe(
+        (local ? "http://localhost:8000" : "https://api.openai.com") +
+          "/v1/chat/completions",
+      );
+      expect(init?.headers).toMatchObject({
+        authorization: local ? "Bearer local-test" : "Bearer cloud-test",
+      });
+      expect(openaiCompatProvider.id).toBe(provider);
+    },
+  );
 
   it("forces tool_choice to the requested function name", async () => {
     vi.mocked(fetch).mockResolvedValue(
@@ -265,7 +298,7 @@ describe("openaiCompatProvider.propose", () => {
       jsonResponse({ error: "boom" }, false, 500),
     );
     await expect(openaiCompatProvider.propose(baseOpts())).rejects.toThrow(
-      /local LLM endpoint returned 500/,
+      /OpenAI-compatible endpoint returned 500/,
     );
   });
 
@@ -307,7 +340,9 @@ describe("openaiCompatProvider.propose", () => {
 
     const [, repairInit] = vi.mocked(fetch).mock.calls[1];
     const repairBody = JSON.parse(repairInit?.body as string);
-    expect(repairBody.max_tokens).toBeGreaterThan(baseOpts().maxTokens);
+    const repairLimit =
+      repairBody.max_completion_tokens ?? repairBody.max_tokens;
+    expect(repairLimit).toBeGreaterThan(baseOpts().maxTokens);
   });
 
   it("gives up after one repair attempt", async () => {
@@ -403,7 +438,9 @@ describe("openaiCompatProvider.propose", () => {
 
     expect(err).toBeInstanceOf(LlmProposeError);
     const proposeErr = err as LlmProposeError;
-    expect(proposeErr.message).toMatch(/local LLM endpoint returned 500/);
+    expect(proposeErr.message).toMatch(
+      /OpenAI-compatible endpoint returned 500/,
+    );
     expect(proposeErr.repaired).toBe(true);
     expect(proposeErr.usage).toEqual({ inputTokens: 200, outputTokens: 30 });
   });
@@ -473,7 +510,7 @@ describe("openaiCompatProvider.propose", () => {
     expect(assistantTurn.role).toBe("assistant");
   });
 
-  it("keeps the requested max_tokens on the repair call for a non-truncation failure", async () => {
+  it("keeps the requested completion limit on the repair call for a non-truncation failure", async () => {
     vi.mocked(fetch)
       .mockResolvedValueOnce(jsonResponse(chatResp(undefined)))
       .mockResolvedValueOnce(
@@ -493,6 +530,10 @@ describe("openaiCompatProvider.propose", () => {
     const [, repairInit] = vi.mocked(fetch).mock.calls[1];
     const primaryBody = JSON.parse(primaryInit?.body as string);
     const repairBody = JSON.parse(repairInit?.body as string);
-    expect(repairBody.max_tokens).toBe(primaryBody.max_tokens);
+    const repairLimit =
+      repairBody.max_completion_tokens ?? repairBody.max_tokens;
+    const primaryLimit =
+      primaryBody.max_completion_tokens ?? primaryBody.max_tokens;
+    expect(repairLimit).toBe(primaryLimit);
   });
 });

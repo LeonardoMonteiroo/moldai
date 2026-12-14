@@ -101,8 +101,13 @@ export function TabBar({
     // styling individually, so the canvas grid shows through between them --
     // this row used to be one full-width translucent bar, which read as a
     // solid white strip across the top of the canvas.
-    <div className="absolute inset-x-4 top-4 z-10 flex items-center gap-1">
-      <TabsList className={cn(FLOAT_CHROME, "rounded-btn h-8")}>
+    <div className="absolute inset-x-4 top-4 z-10 flex items-center gap-1 max-sm:inset-x-2 max-sm:top-2 max-sm:flex-wrap">
+      <TabsList
+        className={cn(
+          FLOAT_CHROME,
+          "rounded-btn h-8 max-sm:w-full max-sm:justify-start max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:[&>button]:shrink-0 max-sm:[&>button]:px-1 max-sm:[&>button]:text-xs",
+        )}
+      >
         {TAB_IDS.map((id) => (
           <TabsTrigger key={id} value={id}>
             {t(TAB_LABEL_KEYS[id])}

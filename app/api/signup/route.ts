@@ -10,6 +10,11 @@ import { sendMail, verificationLink } from "@/lib/mail/send";
 import { verificationEmail } from "@/lib/mail/templates";
 import { consume } from "@/lib/rate-limit/consume";
 import { clientIp } from "@/lib/rate-limit/ip";
+import { trackEvent } from "@/lib/analytics/events";
+import {
+  ANALYTICS_COOKIE_NAME,
+  readAnalyticsId,
+} from "@/lib/analytics/identity";
 
 // The only unauthenticated route handler in the app besides NextAuth's own and
 // the two /api/verify-email routes, so it deliberately does not call
@@ -82,7 +87,25 @@ export async function POST(request: Request) {
     return fail("mail_unavailable");
   }
 
+  const existingAnalyticsId = readAnalyticsId(request);
+  const analyticsId = existingAnalyticsId ?? crypto.randomUUID();
+  trackEvent({
+    name: "signup_completed",
+    userId: result.user.id,
+    anonymousId: analyticsId,
+  });
+
   // No user fields are echoed back -- the client already has the name and email
   // it typed, and the record carries the password hash.
-  return NextResponse.json({ status: "ok" });
+  const response = NextResponse.json({ status: "ok" });
+  if (!existingAnalyticsId) {
+    response.cookies.set(ANALYTICS_COOKIE_NAME, analyticsId, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 60 * 60 * 24 * 365,
+      path: "/",
+    });
+  }
+  return response;
 }

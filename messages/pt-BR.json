@@ -56,6 +56,26 @@
     "changedFieldsLabel": "Também mudou: {fields}."
   },
   "MessageInput": {
+    "createPlaceholder": "Descreva a peça, o corte e o comprimento…",
+    "examplesLabel": "Exemplos para editar antes de enviar",
+    "examples": {
+      "skirt": {
+        "label": "Saia evasê",
+        "prompt": "Crie uma saia evasê de 60 cm de comprimento com cós reto."
+      },
+      "blouse": {
+        "label": "Blusa com decote V",
+        "prompt": "Crie uma blusa com decote V, manga longa e caimento solto."
+      },
+      "seam": {
+        "label": "Ajustar margem",
+        "prompt": "Altere a margem de costura para 1,5 cm e mantenha as demais medidas."
+      },
+      "assembly": {
+        "label": "Como montar?",
+        "prompt": "Em que ordem devo costurar as peças deste molde?"
+      }
+    },
     "placeholder": "Descreva o ajuste…",
     "generateButton": "Gerar",
     "creditCost": "{cost, plural, one {# crédito} other {# créditos}}"
@@ -63,7 +83,7 @@
   "AttachmentChips": {
     "photo": "Anexar foto",
     "photoLimitReached": "Limite de {max, plural, one {# foto} other {# fotos}} atingido",
-    "dxfComingSoonTitle": "Anexar molde .dxf chega em breve",
+    "importDxf": "Importar DXF como novo molde em outra aba (beta)",
     "preparing": "Preparando imagem…",
     "removeAttachment": "Remover anexo",
     "errors": {
@@ -698,8 +718,8 @@
     "loadError": "Não foi possível carregar este molde. Tente novamente.",
     "sessionExpired": "Sua sessão expirou. Entre novamente para continuar.",
     "retryButton": "Tentar de novo",
-    "desktopOnlyTitle": "Tela pequena demais para o editor",
-    "desktopOnlyDescription": "O editor de moldes combina o chat e o canvas lado a lado e precisa de uma tela maior. Abra o MoldAI em um computador ou tablet para continuar editando este molde."
+    "chat": "Conversa",
+    "canvas": "Ver molde"
   },
   "AppError": {
     "heading": "Algo deu errado",
@@ -723,7 +743,7 @@
   },
   "Landing": {
     "metaTitle": "MoldAI — moldes de costura com IA",
-    "metaDescription": "Descreva a peça que você quer e a IA gera o molde, grada os tamanhos e exporta pronto para cortar.",
+    "metaDescription": "Crie moldes de costura com IA ou importe um DXF. Ajuste a peça por conversa, confira as medidas e exporte em escala 1:1 para imprimir ou usar no CAD.",
     "nav": {
       "howItWorks": "Como funciona",
       "faq": "Dúvidas",
@@ -736,9 +756,9 @@
       "menuClose": "Fechar menu"
     },
     "hero": {
-      "eyebrow": "Modelagem com IA",
-      "title": "Do texto ao molde pronto para cortar",
-      "body": "Descreva a peça em uma conversa. A IA pergunta o que falta, desenha as peças e grada os tamanhos pela sua tabela de medidas.",
+      "eyebrow": "Modelagem de roupas",
+      "title": "Crie e ajuste moldes de costura com IA",
+      "body": "Descreva a peça do zero ou importe um molde em DXF (beta). Peça ajustes como “encurte a manga em 3 cm”, confira as medidas e exporte em escala real.",
       "primaryCta": "Começar com {credits} créditos grátis",
       "noCardNote": "Sem cartão de crédito.",
       "imageAlt": "Ilustração do editor do MoldAI: à esquerda, a conversa que descreve a camisa e pede um ajuste; à direita, as abas Molde 2D, Prova 3D, Ficha técnica e Plano de corte, com as peças de manga, frente e costas desenhadas sobre a mesa de corte.",
@@ -753,14 +773,14 @@
       "sectionTitle": "Três passos entre a ideia e o tecido",
       "describe": {
         "step": "Passo 1",
-        "title": "Descreva ou envie",
-        "body": "Texto, foto de referência ou croqui. Quando falta um detalhe de modelagem, a IA pergunta antes de desenhar.",
+        "title": "Comece com uma ideia ou um molde",
+        "body": "Experimente “quero uma saia evasê na altura do joelho” ou envie uma foto ou um croqui. Já tem um DXF? Importe o arquivo e confira as peças antes de usar créditos.",
         "imageAlt": "Ilustração do chat: o pedido da peça, a resposta da IA e os botões para anexar foto ou croqui."
       },
       "adjust": {
         "step": "Passo 2",
         "title": "Ajuste conversando",
-        "body": "Peça a mudança em linguagem de modelagem (copa da manga, cava, pence, comprimento) e veja a peça mudar.",
+        "body": "Peça “aumente a margem de costura para 1,5 cm” e confira a mudança no desenho. Se preferir o ajuste anterior, volte pelo histórico sem gastar créditos.",
         "imageAlt": "Ilustração do aviso de conflito: a cava do corpo e a copa da manga medidas em centímetros, com a diferença entre as duas marcada nas peças."
       },
       "export": {
@@ -791,7 +811,7 @@
       },
       "skill": {
         "question": "Preciso saber modelar para usar?",
-        "answer": "Sim. O MoldAI desenha e grada, mas a leitura do molde, a prova da peça e as decisões de modelagem continuam sendo suas."
+        "answer": "Para começar, descreva a roupa com suas palavras e use uma tabela de medidas padrão. Antes de cortar o tecido, você precisa conferir o molde e fazer uma prova. Se está aprendendo, peça ajuda a alguém com experiência nessa etapa."
       },
       "versions": {
         "question": "E se eu não gostar do resultado?",
@@ -808,8 +828,8 @@
     },
     "credits": {
       "eyebrow": "Créditos",
-      "title": "Você paga pelo que gera",
-      "body": "Sem limite de moldes, de peças ou de exportações. O crédito é gasto na geração.",
+      "title": "Como usar seus créditos",
+      "body": "Você usa créditos para criar, ajustar, graduar e pedir explicações à IA. Conferir um DXF, rever versões e exportar é grátis.",
       "exportLabel": "Exporta para",
       "planEyebrow": "Plano grátis",
       "planUnit": "créditos por mês",
@@ -869,8 +889,8 @@
     },
     "finalCta": {
       "eyebrow": "Comece agora",
-      "title": "Do texto ao molde, hoje",
-      "body": "Crie a conta e gere o primeiro molde com os {credits} créditos do plano grátis.",
+      "title": "Qual peça você quer fazer?",
+      "body": "Use os {credits} créditos do plano grátis para criar seu primeiro molde ou ajustar uma peça que você já tem.",
       "cta": "Começar com {credits} créditos grátis",
       "note": "Sem cartão de crédito. O plano grátis renova a cada 30 dias."
     }
@@ -1004,15 +1024,23 @@
     },
     "step3": {
       "title": "Seu primeiro molde",
+      "startModeLabel": "Como você quer começar?",
+      "createModeTitle": "Criar do zero",
+      "createModeSubtitle": "Descreva a peça e a IA cria uma primeira versão.",
+      "importModeTitle": "Importar um molde existente",
+      "importModeSubtitle": "Envie um DXF, confira as peças e ajuste com a IA.",
       "placeholder": "Descreva a peça que você quer modelar…",
-      "suggestionBlouse": "blusa básica",
-      "suggestionDress": "vestido evasê",
-      "suggestionTshirt": "camiseta básica",
+      "suggestionBlouse": "Blusa com decote V e manga longa",
+      "suggestionDress": "Vestido evasê sem mangas",
+      "suggestionTshirt": "Camiseta de manga curta em malha",
       "creditsPill": "◆ {balance, plural, one {# crédito grátis por mês} other {# créditos grátis por mês}}",
       "generateCta": "Gerar meu molde · {cost, plural, one {# crédito} other {# créditos}}",
+      "importCta": "Importar meu molde",
       "generatingButton": "Gerando…",
       "generateError": "Não foi possível gerar seu molde agora. Tente de novo.",
-      "autoDefaultMessage": "pode gerar com os padrões"
+      "declined": "A IA não conseguiu modelar essa peça. Experimente uma das sugestões ou descreva outro modelo.",
+      "insufficient": "Você não tem créditos suficientes. Selecione “Pular por agora” para consultar seu saldo e os planos.",
+      "importCost": "Conferir o DXF é grátis. Criar o molde custa {cost, plural, one {# crédito} other {# créditos}}."
     }
   },
   "VerificationEmail": {
@@ -1748,6 +1776,9 @@
       "other": "Outro"
     },
     "verificationSectionLabel": "Verificação",
+    "confirmSkirt": "Usar {length, number} cm como comprimento da saia, sem margem. Confirme se o painel está na vertical e a medida vai da cintura à barra.",
+    "confirmTrousers": "Usar {length, number} cm como comprimento da calça, sem margem. Confirme se a perna está na vertical e a medida vai da cintura à barra.",
+    "reconstructionNote": "A IA usa o desenho e as medidas do DXF para criar um molde editável. O contorno pode mudar. Compare as medidas com o original antes de cortar.",
     "checks": {
       "unitCm": "Unidade reconhecida: {unit}",
       "unitUnknown": "Não foi possível identificar a unidade do arquivo; assumindo centímetros",
@@ -1793,7 +1824,7 @@
   },
   "Legal": {
     "reviewNote": "Este é um resumo em linguagem simples do funcionamento real do produto. Ele ainda não passou por revisão jurídica e não substitui um contrato.",
-    "updatedAt": "Atualizado em setembro de 2026.",
+    "updatedAt": "Atualizado em dezembro de 2026.",
     "backHome": "Voltar para a página inicial",
     "privacy": {
       "metaTitle": "Privacidade",
@@ -1811,7 +1842,7 @@
         },
         "ai": {
           "title": "O que é enviado para a IA",
-          "body": "O texto das suas mensagens e, quando você anexa uma, a imagem de referência são enviados para a API da Anthropic para interpretar o pedido. A imagem anexada não é guardada pelo MoldAI: ela viaja apenas com aquela requisição, e do molde fica somente o registro de que houve um anexo."
+          "body": "Para interpretar seu pedido, usamos a OpenAI por padrão ou a Anthropic quando configurada. Podemos enviar mensagens, histórico, medidas, dados do molde e a imagem de referência anexada. Na importação DXF, isso pode incluir o nome do arquivo, contornos, dimensões, rótulos e uma prévia. A imagem anexada é enviada com o pedido. O MoldAI pode guardar o registro do anexo e a interpretação da IA."
         },
         "billing": {
           "title": "Pagamentos",
@@ -1819,11 +1850,11 @@
         },
         "cookies": {
           "title": "Cookies",
-          "body": "Usamos um único cookie de sessão, necessário para manter você conectado. Não há cookies de publicidade nem de rastreamento de terceiros."
+          "body": "Usamos cookies para manter sua sessão e um identificador próprio (moldai_analytics_id) por até um ano para medir visitas e uso do produto. Podemos associar eventos de cadastro, criação, exportação e compra à sua conta. Esses eventos não incluem o texto das conversas."
         },
         "deletion": {
           "title": "Apagar a conta",
-          "body": "A exclusão da conta, em Configurações, apaga junto todos os seus moldes, a carteira e o extrato. A ação é imediata e não é reversível."
+          "body": "A exclusão da conta, em Configurações, apaga seus moldes, a carteira e o extrato. A ação é imediata e irreversível. Os eventos de uso podem permanecer com o identificador do navegador, sem o identificador da conta."
         }
       }
     },
@@ -1839,7 +1870,7 @@
         },
         "credits": {
           "title": "Créditos",
-          "body": "Gerar ou ajustar uma peça custa {adjust} crédito. Graduar a coleção custa {graduate}. Corrigir uma costura, restaurar uma versão anterior e criar um molde a partir de uma base do ateliê não custam nada. O plano grátis dá {credits} créditos por mês, renovados a cada 30 dias, e o que não for usado no mês não acumula."
+          "body": "Gerar ou ajustar uma peça, pedir uma explicação à IA ou concluir uma importação DXF custa {adjust} crédito por ação. Graduar a coleção custa {graduate}. Corrigir uma costura, restaurar uma versão anterior e criar um molde a partir de uma base do ateliê não custam nada. O plano grátis dá {credits} créditos por mês, renovados a cada 30 dias, e o que não for usado no mês não acumula."
         },
         "plans": {
           "title": "Planos",

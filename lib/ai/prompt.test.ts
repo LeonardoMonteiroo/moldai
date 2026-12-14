@@ -41,6 +41,34 @@ function state(pieces: number, spec?: object): PatternState {
 }
 
 describe("buildSystem", () => {
+  it("anchors relative edits to the active size and any explicit length", () => {
+    const draft = state(1, {
+      type: "skirt",
+      style: {},
+      measurementOverrides: {},
+    });
+    draft.pattern.baseSize = "M";
+    draft.pattern.sizeTable = SIZE_TABLE;
+    const prompt = () => buildDynamicSection(draft, { answering: false });
+    expect(prompt()).toContain("Active base size: M");
+    expect(prompt()).toContain(
+      `without seam allowances: {"skirtLengthCm":${SIZE_TABLE.M.skirtLength}}`,
+    );
+    draft.pattern.spec!.style.skirtLengthCm = 68;
+    expect(prompt()).toContain('without seam allowances: {"skirtLengthCm":68}');
+  });
+  it("shows a structured clarification example only before the first draft or answer", () => {
+    const example = '"allowOther":true';
+    expect(buildDynamicSection(state(0), { answering: false })).toContain(
+      example,
+    );
+    expect(buildDynamicSection(state(0), { answering: true })).not.toContain(
+      example,
+    );
+    expect(buildDynamicSection(state(1), { answering: false })).not.toContain(
+      example,
+    );
+  });
   it("quotes the validator's real bounds", () => {
     const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
     const a = STYLE_LIMITS.armholeDeepenCm;

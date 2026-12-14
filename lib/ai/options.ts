@@ -1,5 +1,6 @@
 import type { ImageMediaType } from "@/lib/editor/attachment";
 import type { GarmentSpec } from "@/lib/types";
+import type { LlmUsage } from "./provider/types";
 
 // The propose call's inputs, named once. This module exists to break an
 // import cycle rather than to add a layer: prompt.ts needs ProposeOptions
@@ -14,6 +15,16 @@ import type { GarmentSpec } from "@/lib/types";
 export interface ProposeImage {
   mediaType: ImageMediaType;
   base64: string;
+}
+
+export interface ProposeTelemetry {
+  fallbackFrom?: string;
+  provider: string;
+  model: string;
+  latencyMs: number;
+  usage?: LlmUsage;
+  repaired: boolean;
+  error?: string;
 }
 
 // An options object rather than positional parameters: formSpec and images
@@ -47,4 +58,6 @@ export interface ProposeOptions {
   // false (production) when omitted, so every existing ProposeOptions call
   // site keeps typechecking unchanged.
   evalRun?: boolean;
+  /** Optional eval-only observer; telemetry failures never affect a call. */
+  telemetry?: (event: ProposeTelemetry) => void;
 }

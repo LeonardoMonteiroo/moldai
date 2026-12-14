@@ -1,13 +1,13 @@
 # MoldAI
 
-AI-powered 2D pattern editor (chat → GarmentSpec → sewing pieces): generate/adjust sewing patterns, grade sizes, and export to Audaces/Molde.me/plotter/PDF. Next.js 16 (App Router) + TypeScript, real auth (Auth.js v5 + Postgres/Prisma), per-account pattern persistence (Postgres/Prisma), and a real per-account Wallet + append-only Transaction ledger. **The only mock left is the payment gateway** — "purchase"/"subscribe" simulate instant success instead of charging a card.
+AI-powered 2D pattern editor (chat → GarmentSpec → sewing pieces): generate/adjust sewing patterns, grade sizes, and export to Audaces/Molde.me/plotter/PDF. Next.js 16 (App Router) + TypeScript, real auth (Auth.js v5 + Postgres/Prisma), per-account pattern persistence (Postgres/Prisma), and a real per-account Wallet + append-only Transaction ledger. Development keeps a mock checkout; production requires Stripe.
 
 Shipped screens: the pattern editor (`/pattern/[id]`), the dashboard (`/`), account settings and credit management (`/settings`), the size-chart library (`/size-charts`), and saved atelier bases (`/slopers`).
 
 ## Prerequisites
 
 - Node 22 (host flow) and/or Docker Desktop (containerized flow).
-- `.env.local` at the repo root — copy `.env.example` as a starting point; it documents every variable inline. The required core is `ANTHROPIC_API_KEY`, `AUTH_SECRET`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, and `DATABASE_URL` (host flow only — see below).
+- `.env.local` at the repo root — copy `.env.example` as a starting point; it documents every variable inline. The required core is `OPENAI_API_KEY`, `AUTH_SECRET`, `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, and `DATABASE_URL` (host flow only — see below).
 - **The production stack additionally needs `APP_URL` and `SMTP_HOST`** (plus `SMTP_PORT`/`SMTP_USER`/`SMTP_PASS`/`SMTP_FROM` for a real SMTP server). `docker-compose.prod.yml` sets `NODE_ENV=production`, and in production both `verificationLink` and `sendMail` (`lib/mail/send.ts`) throw `MailUnavailableError` rather than silently falling back — so `npm run docker:prod` with either unset makes every `POST /api/signup` answer HTTP 503 `mail_unavailable`, and no account can be created. `docker-compose.prod.yml` inherits `env_file: .env.local` from the base compose file, so `.env.local` is the right place for both.
 
 ## Run with Docker (app + Postgres together)
@@ -30,6 +30,8 @@ npm run db:up        # bring up Postgres + Redis (Docker), host ports 5433 / 638
 npm run db:migrate   # apply Prisma migrations
 npm run dev          # app at http://localhost:3000
 ```
+
+When `.env.local` contains an OpenAI key, `npm run dev`, `npm run start:local`, `npm run eval:ai` and `npm run benchmark:ai` take the OpenAI endpoint and models from that same file, ignoring inherited OpenAI settings. The default endpoint is the official OpenAI API. Use `npm start` for deployments with injected configuration.
 
 Without Redis running, every rate-limit check hits its fail-open branch (`[rate-limit] … failing open` in the console) — signup/login stay functional but unthrottled. `db:up` starts both so the host flow isn't silently unprotected.
 
@@ -94,6 +96,8 @@ Create an account at `/signup`, then confirm it via the verification link — in
 ```bash
 npm test             # vitest (doesn't need Postgres running)
 npm run build        # production build + TypeScript check
+node --env-file=.env.local --import tsx scripts/ai-benchmark.ts --only "blouse-v-long,edit-tshirt-sleeve"
+node --env-file=.env.local --import tsx scripts/ai-benchmark.ts --full # paid, all AI_BENCHMARK_MODELS
 npm run smoke:prod   # brings up the production stack and does a real login (auth smoke test)
 npm run smoke        # just the login checker, against a server already running (SMOKE_URL=...)
 ```
@@ -102,4 +106,48 @@ npm run smoke        # just the login checker, against a server already running 
 
 ## Architecture
 
-See `CLAUDE.md` for the architecture decisions. Auth, users, patterns, and billing (a real Wallet + Transaction ledger) are all real (Postgres/Prisma); only the payment gateway is mocked.
+See `CLAUDE.md` for the architecture decisions. Auth, users, patterns, and billing (a real Wallet + Transaction ledger) are real (Postgres/Prisma); development may use the mock gateway, while production requires Stripe.
+
+Run `npm run analytics -- 30` locally for aggregate metrics from the configured
+database (1–365 days). No HTTP endpoint or admin token is needed for the CLI.
+Product funnel metrics are stored in `AnalyticsEvent` without chat content. Set
+`ANALYTICS_ADMIN_TOKEN` to a server-only random token and query
+`GET /api/analytics/summary?days=30` with the `x-analytics-token` header to see
+aggregate acquisition, activation, usage, paywall, and checkout counts.
+The `cohorts` section deduplicates visitors by cookie and signups by user.
+Activation requires a first draft or completed import, including drafts flagged
+for seam review. A blank project or clarification alone does not count.
+Rates are fractions, or null when nobody qualifies. D7 and D30 measure a draft,
+import, adjustment or export during hours 168–192 and 720–744 after signup.
+Each retention cohort covers the requested number of days, shifted back by
+8 or 31 days so every signup has a complete observation window.
+
+### DXF reconstruction check
+
+Run `node --import tsx scripts/ai-import-eval.ts --custom` for an offline round
+trip from a synthetic 68 cm skirt through DXF export, layer detection and
+measurement. Omit `--custom` for the 60 cm base case. To include paid vision
+and editing, set `LLM_PROVIDER=openai`, `OPENAI_BASE_URL=https://api.openai.com/v1`
+and your API key in the local environment and run
+`node --env-file=.env.local --import ./scripts/local-openai.mjs --import tsx scripts/ai-import-eval.ts --custom --paid`.
+This simulates labeling the panel and waistband, confirming the detected
+length, then shortening the skirt by 5 cm. The check compares bounding boxes
+in centimeters, not every point of the outline or physical fit.
+
+### Stripe sandbox
+
+Run `node --env-file=.env.local --import tsx scripts/stripe-smoke.ts` with a
+local migrated database and Stripe test credentials. This creates and expires
+two sandbox sessions (one-off and monthly), replays a simulated signed payment
+twice against the local route and checks the wallet and analytics. It deletes
+its temporary customer and database fixtures. Stripe retains test history.
+It does not submit a card or verify remote delivery.
+
+For delivery tests, forward Stripe test events to the running app with
+`stripe listen --forward-to localhost:3000/api/billing/webhook` and use that
+listener's signing secret as `STRIPE_WEBHOOK_SECRET` in the local server.
+For hosted environments, register the HTTPS route `/api/billing/webhook` in
+the matching Stripe environment and use that endpoint's own signing secret.
+Subscribe to `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+`invoice.paid` and `charge.refunded`. Verify a sandbox purchase increments
+the wallet once and a subscription activates on the paid invoice.

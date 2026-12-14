@@ -13,6 +13,15 @@ export interface EvalMeta {
   model: string;
   provider: string;
   generatedAt: string; // ISO timestamp
+  metrics?: {
+    calls: number;
+    errors: number;
+    repaired: number;
+    averageLatencyMs: number;
+    inputTokens: number;
+    outputTokens: number;
+    estimatedCostUsd?: number;
+  };
 }
 
 export function renderReport(
@@ -83,6 +92,18 @@ This is a measurement, not a gate — see docs/decisions/generation-flow.md's
 own note that a prompt/schema change ships on inspection alone today. Compare
 this file's numbers against the previous commit's before trusting a change
 made things better.
+
+${
+  meta.metrics
+    ? `## Runtime economics
+
+- Calls: **${meta.metrics.calls}**; errors: **${meta.metrics.errors}**; repaired: **${meta.metrics.repaired}**
+- Average latency: **${meta.metrics.averageLatencyMs.toFixed(0)} ms**
+- Tokens: **${meta.metrics.inputTokens.toLocaleString()} input** + **${meta.metrics.outputTokens.toLocaleString()} output**
+- Estimated cost: **${meta.metrics.estimatedCostUsd === undefined ? "not configured (set AI_MODEL_PRICING_JSON)" : `$${meta.metrics.estimatedCostUsd.toFixed(6)}`}**
+`
+    : ""
+}
 
 ## Generation (${gen.total} cases)
 

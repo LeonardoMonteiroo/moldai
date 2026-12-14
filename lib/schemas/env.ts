@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-// #57: DATABASE_URL/AUTH_SECRET/ANTHROPIC_API_KEY are required in every
+// #57: DATABASE_URL/AUTH_SECRET and an AI provider key are required in every
 // environment -- a bare `npm run dev` needs a real DB connection and a real
-// Anthropic key just as much as production does. APP_URL/SMTP_HOST stay
+// provider configuration just as much as production does. APP_URL/SMTP_HOST stay
 // optional here and are required only in production (superRefine below),
 // mirroring the existing NODE_ENV-gated checks in lib/mail/send.ts -- this
 // schema now runs those same checks before the server accepts its first
@@ -12,18 +12,21 @@ const serverEnvSchema = z
     NODE_ENV: z.string().optional(),
     DATABASE_URL: z.string().min(1),
     AUTH_SECRET: z.string().min(32),
-    ANTHROPIC_API_KEY: z.string().min(1),
-    // #269 provider facade: all four optional, all default-free in CI (the
-    // "build" job injects only a dummy ANTHROPIC_API_KEY,
-    // .github/workflows/ci.yml) -- Anthropic stays the one provider every
-    // environment can run with zero extra config. Unset or unrecognized ->
-    // lib/ai/provider/registry.ts's getProvider() falls back to "anthropic"
-    // rather than throwing; these are read here only so a typo'd value
-    // fails loudly at boot instead of silently talking to the wrong host.
-    LLM_PROVIDER: z.enum(["anthropic", "local"]).optional(),
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+    OPENAI_API_KEY: z.string().min(1).optional(),
+    // #269/#327: OpenAI is the default production provider. LLM_* remains a
+    // compatibility surface for the local vLLM/eval workflow.
+    LLM_PROVIDER: z.enum(["openai", "anthropic", "local"]).optional(),
     LLM_BASE_URL: z.string().url().optional(),
     LLM_MODEL: z.string().min(1).optional(),
     LLM_API_KEY: z.string().min(1).optional(),
+    OPENAI_BASE_URL: z.string().url().optional(),
+    OPENAI_MODEL: z.string().min(1).optional(),
+    OPENAI_DRAFT_MODEL: z.string().trim().min(1).optional(),
+    OPENAI_FALLBACK_MODEL: z.string().trim().min(1).optional(),
+    // Optional operator-only access to the aggregate product funnel report.
+    // When unset, the report route is unavailable rather than public.
+    ANALYTICS_ADMIN_TOKEN: z.string().min(32).optional(),
     REDIS_URL: z.string().url().optional(),
     // #275: optional, no superRefine entry -- unset stays legal in every
     // environment including production, same as REDIS_URL/LLM_BASE_URL
@@ -56,6 +59,30 @@ const serverEnvSchema = z
     SMTP_FROM: z.string().optional(),
   })
   .superRefine((env, ctx) => {
+    const provider = env.LLM_PROVIDER ?? "openai";
+    if (provider === "local" && !env.LLM_MODEL) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["LLM_MODEL"],
+        message: "Local provider requires LLM_MODEL",
+      });
+    }
+    if (provider === "openai" && !env.OPENAI_API_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["OPENAI_API_KEY"],
+        message:
+          "OPENAI_API_KEY is required when the OpenAI provider is active",
+      });
+    }
+    if (provider === "anthropic" && !env.ANTHROPIC_API_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["ANTHROPIC_API_KEY"],
+        message:
+          "ANTHROPIC_API_KEY is required when the Anthropic provider is active",
+      });
+    }
     if (env.NODE_ENV !== "production") return;
     if (!env.APP_URL) {
       ctx.addIssue({
@@ -91,7 +118,13 @@ export class ServerEnvError extends Error {
 export function parseServerEnv(
   env: Record<string, string | undefined>,
 ): ServerEnv {
-  const result = serverEnvSchema.safeParse(env);
+  const normalized = { ...env };
+  for (const key of Object.keys(normalized)) {
+    if (/^(OPENAI_|LLM_|ANTHROPIC_)/.test(key) && normalized[key] === "") {
+      delete normalized[key];
+    }
+  }
+  const result = serverEnvSchema.safeParse(normalized);
   if (result.success) return result.data;
   const lines = result.error.issues.map(
     (issue) => `  - ${issue.path.join(".") || "(root)"}: ${issue.message}`,

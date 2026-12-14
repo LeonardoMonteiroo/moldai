@@ -11,16 +11,11 @@ import {
   type PreparedAttachment,
 } from "@/lib/editor/attachment";
 
-// #18: attaching an image is a real control -- only the .dxf import stays a
-// disabled placeholder (its own follow-up issue, dependent on the DXF
-// parser).
 const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
 
 // Editor.dc.html:206-214: 26x26 icon buttons on the composer's own bottom
 // row, not labelled pills above it. They lost their visible "+ foto" text in
-// that move, so the accessible name now comes from aria-label/title -- which
-// is also where the .dxf button's "em breve" explanation lives, since the
-// design's composer row has no room for the badge that used to carry it.
+// that move, so the accessible name now comes from aria-label/title.
 const ICON_BUTTON = "rounded-chip text-muted-2 size-[26px] [&_svg]:size-[14px]";
 
 export function AttachmentChips({
@@ -165,19 +160,16 @@ export function AttachmentChips({
         >
           <ImageIcon />
         </Button>
-        {/* Still disabled, still explained -- the "em breve" wording moved
-            from a visible badge into this control's own name/tooltip, and
-            the dashed edge keeps it visibly unavailable rather than merely
-            inert. */}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          disabled
-          aria-label={t("dxfComingSoonTitle")}
-          title={t("dxfComingSoonTitle")}
-          className={`${ICON_BUTTON} border-disabled-border text-placeholder border border-dashed`}
-        >
-          <FileTextIcon />
+        <Button asChild variant="ghost" size="icon-sm" className={ICON_BUTTON}>
+          <a
+            href="/import"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t("importDxf")}
+            title={t("importDxf")}
+          >
+            <FileTextIcon />
+          </a>
         </Button>
         {preparing && (
           <span className="text-muted-2 text-meta">{t("preparing")}</span>

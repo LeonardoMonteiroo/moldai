@@ -12,7 +12,8 @@ import { errorCode } from "./api-client";
 import { detectPieces, type DetectedPiece } from "./import/pieces";
 import { buildReconstructionContext } from "./import/reconstructMeta";
 import { prepareImage } from "./editor/attachment";
-import type { Credits } from "./types";
+import type { Credits, GarmentSpec } from "./types";
+import { trackClientEvent } from "./analytics/client";
 
 /**
  * Client-side cap on the *source* file, mirroring lib/editor/attachment.ts's
@@ -120,6 +121,7 @@ interface ImportStore {
     imageFile: File,
     message: string,
     autoDefaultMessage: string,
+    confirmedLength?: GarmentSpec,
   ) => Promise<string | null>;
   reset: () => void;
   clearActionError: () => void;
@@ -161,6 +163,7 @@ export const useImportStore = create<ImportStore>((set, get) => ({
   },
 
   pick: async (file) => {
+    trackClientEvent("import_started", { format: "dxf" });
     set({ actionError: null, loading: true });
 
     if (file.size > MAX_IMPORT_FILE_BYTES) {
@@ -243,9 +246,14 @@ export const useImportStore = create<ImportStore>((set, get) => ({
 
   setHoveredPieceKey: (key) => set({ hoveredPieceKey: key }),
 
-  createPatternFromImport: async (imageFile, message, autoDefaultMessage) => {
+  createPatternFromImport: async (
+    imageFile,
+    message,
+    autoDefaultMessage,
+    confirmedLength,
+  ) => {
     const { doc, analysis, pieces, pieceLabels, pendingPatternId } = get();
-    if (!doc || !analysis) return null;
+    if (!doc || !analysis || get().creating) return null;
     set({ creating: true, actionError: null });
 
     const prepared = await prepareImage(imageFile);
@@ -266,11 +274,13 @@ export const useImportStore = create<ImportStore>((set, get) => ({
       // wire takes a list (the creation form sends several), so this is the
       // list shape with one member, never the removed singular `image` key.
       let result = await api.generate(id, message, {
+        ...(confirmedLength && { formSpec: confirmedLength }),
         images: [image],
         importContext,
       });
       if (result.status === "clarify") {
         result = await api.generate(id, autoDefaultMessage, {
+          ...(confirmedLength && { formSpec: confirmedLength }),
           answering: true,
           images: [image],
           importContext,

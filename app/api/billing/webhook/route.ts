@@ -24,6 +24,7 @@ import {
   findLedgerEntryByExternalId,
   findWalletUserIdByStripeSubscriptionId,
 } from "@/lib/db/wallet";
+import { trackEvent } from "@/lib/analytics/events";
 
 /**
  * #206: unauthenticated by necessity -- Stripe cannot carry this app's
@@ -147,9 +148,20 @@ async function handle(
       // The credited amount always comes from applyPurchase's own fixed
       // figures, never from anything in the webhook payload -- a payment's
       // amount is not trusted as the number of credits to grant.
-      await withWalletIdempotent(event.userId, event.paymentIntentId, (w) =>
-        applyPurchase(w, { type: "topup" }, new Date()),
-      );
+      {
+        const result = await withWalletIdempotent(
+          event.userId,
+          event.paymentIntentId,
+          (w) => applyPurchase(w, { type: "topup" }, new Date()),
+        );
+        if (result.credited) {
+          trackEvent({
+            name: "checkout_completed",
+            userId: event.userId,
+            metadata: { type: "topup", provider: "stripe" },
+          });
+        }
+      }
       return;
     case "subscriptionStarted":
       await handleSubscriptionStarted(config, event, eventId, deps);
@@ -263,6 +275,18 @@ async function handleSubscriptionStarted(
         newSubscriptionId: event.subscriptionId,
       });
     }
+  }
+  if (result.credited && !superseded.value) {
+    trackEvent({
+      name: "checkout_completed",
+      userId: event.userId,
+      metadata: {
+        type: "subscribe",
+        plan: event.plan,
+        interval: event.interval,
+        provider: "stripe",
+      },
+    });
   }
 }
 

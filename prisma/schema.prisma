@@ -54,6 +54,7 @@ model User {
   slopers             Sloper[]
   verificationTokens  EmailVerificationToken[]
   passwordResetTokens PasswordResetToken[]
+  analyticsEvents     AnalyticsEvent[]
   // #71: was a bare scalar with no FK, so a crash between deleteSizeChart's
   // two writes could leave this naming a row that no longer exists -- the
   // pointer degraded quietly (every read site treats a dangling id as "no
@@ -90,6 +91,25 @@ model User {
   firstImportedAt     DateTime?
 
   @@index([activeSizeChartId])
+}
+
+// Product-funnel telemetry. Metadata is deliberately JSON and event-scoped;
+// callers must pass only allow-listed, non-personal properties through
+// lib/analytics/events.ts. The anonymous id lets the public landing and
+// signup funnel be measured before an account exists.
+model AnalyticsEvent {
+  id          String   @id @default(cuid())
+  name        String
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  anonymousId String?
+  path        String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([name, createdAt])
+  @@index([userId, createdAt])
+  @@index([anonymousId, createdAt])
 }
 
 // #235: real and load-bearing -- this is how a Google identity resolves to

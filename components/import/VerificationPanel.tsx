@@ -9,6 +9,8 @@ import { useImportStore } from "@/lib/importStore";
 import { buildLayerPreview } from "@/lib/import/preview";
 import { renderPreviewImage } from "./renderPreviewImage";
 import { COSTS } from "@/lib/types";
+import { useRef } from "react";
+import { lengthCandidate } from "@/lib/import/length";
 
 /**
  * What was found in the file, before anything is persisted, plus the real
@@ -28,6 +30,10 @@ export function VerificationPanel() {
   const creating = useImportStore((s) => s.creating);
   const actionError = useImportStore((s) => s.actionError);
   const credits = useImportStore((s) => s.credits);
+  const pieces = useImportStore((s) => s.pieces);
+  const labels = useImportStore((s) => s.pieceLabels);
+  const candidate = lengthCandidate(pieces, labels);
+  const confirmation = useRef<HTMLInputElement>(null);
   const createPatternFromImport = useImportStore(
     (s) => s.createPatternFromImport,
   );
@@ -35,12 +41,16 @@ export function VerificationPanel() {
   if (!analysis || !doc) return null;
 
   async function handleImport() {
+    const confirmed = confirmation.current?.checked
+      ? candidate?.spec
+      : undefined;
     const preview = buildLayerPreview(doc!);
     const file = await renderPreviewImage(preview);
     const id = await createPatternFromImport(
       file,
       t("reconstructionMessage", { fileName: analysis!.fileName }),
       t("autoDefaultMessage"),
+      ...(confirmed ? [confirmed] : []),
     );
     if (id) router.push(`/pattern/${id}`);
   }
@@ -64,6 +74,24 @@ export function VerificationPanel() {
         ))}
       </ul>
       <div className="mt-auto flex flex-col gap-[10px] border-t pt-[14px]">
+        <p className="text-ui text-muted-2">{t("reconstructionNote")}</p>
+        {candidate && (
+          <label className="text-ui flex items-start gap-2">
+            <input
+              type="checkbox"
+              ref={confirmation}
+              disabled={creating}
+              key={JSON.stringify(candidate.spec)}
+              className="mt-1"
+            />
+            {t(
+              candidate.spec.type === "skirt"
+                ? "confirmSkirt"
+                : "confirmTrousers",
+              { length: candidate.length },
+            )}
+          </label>
+        )}
         {actionError === "insufficient_credits" && (
           <p className="text-ui text-amber-text">
             {t("insufficientCreditsError")}{" "}

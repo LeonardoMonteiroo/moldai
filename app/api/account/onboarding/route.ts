@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth/guard";
 import { readJsonObject } from "@/lib/api/body";
 import { apiError } from "@/lib/api/errors";
 import { stampOnboarded, isWorkStyle } from "@/lib/db/users";
+import { trackEvent } from "@/lib/analytics/events";
 
 // Stamps the post-signup onboarding wizard as seen -- called by both "Pular
 // por agora" and step 3's successful submit. `workStyle` is optional (a skip
@@ -24,5 +25,12 @@ export async function POST(request: Request) {
     gate.id,
     isWorkStyle(body.workStyle) ? body.workStyle : undefined,
   );
+  trackEvent({
+    name: "onboarding_completed",
+    userId: gate.id,
+    metadata: {
+      workStyle: isWorkStyle(body.workStyle) ? body.workStyle : "skipped",
+    },
+  });
   return NextResponse.json({ status: "ok" });
 }

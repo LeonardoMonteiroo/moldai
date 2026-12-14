@@ -14,6 +14,7 @@ export interface DetectedPiece {
   key: string;
   widthCm: number | null;
   heightCm: number | null;
+  seamBoundsCm?: { width: number; height: number };
   suggestedLabel?: PieceLabel;
 }
 
@@ -87,10 +88,40 @@ export function detectPieces(
     const heightCm =
       unitScaleToCm !== null ? (bbox.maxY - bbox.minY) * unitScaleToCm : null;
     const suggestedLabel = suggestLabel(doc, bbox);
+    // Both MoldAI writers place the sewing outline immediately after its cut
+    // boundary. Avoid guessing associations in files with separated layers.
+    const next = doc.entities[index + 1];
+    let seamBoundsCm: DetectedPiece["seamBoundsCm"];
+    if (
+      unitScaleToCm &&
+      next?.kind === "polyline" &&
+      next.closed &&
+      roles[next.layer] === "seam" &&
+      next.vertices.length >= 3
+    ) {
+      const inner = bboxOf(next.vertices);
+      const gaps = [
+        inner.minX - bbox.minX,
+        inner.minY - bbox.minY,
+        bbox.maxX - inner.maxX,
+        bbox.maxY - inner.maxY,
+      ].map((gap) => gap * unitScaleToCm);
+      if (
+        gaps.every((gap) => gap >= 0 && gap <= 5) &&
+        inner.maxX > inner.minX &&
+        inner.maxY > inner.minY
+      ) {
+        seamBoundsCm = {
+          width: (inner.maxX - inner.minX) * unitScaleToCm,
+          height: (inner.maxY - inner.minY) * unitScaleToCm,
+        };
+      }
+    }
     pieces.push({
       key: String(index),
       widthCm,
       heightCm,
+      ...(seamBoundsCm && { seamBoundsCm }),
       ...(suggestedLabel ? { suggestedLabel } : {}),
     });
   });

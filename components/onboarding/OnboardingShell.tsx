@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Wordmark } from "@/components/shared/Wordmark";
 import * as api from "@/lib/api-client";
 import { errorCode } from "@/lib/api-client";
-import { COSTS, type Credits } from "@/lib/types";
+import { COSTS, MAX_CHAT_MESSAGE_LENGTH, type Credits } from "@/lib/types";
 
 type Step = 1 | 2 | 3;
 
@@ -18,6 +18,7 @@ type Step = 1 | 2 | 3;
 // bundle rather than imported from lib/db/users.ts, which pulls in Prisma.
 const WORK_STYLES = ["patternmaker", "brand", "personal"] as const;
 type WorkStyle = (typeof WORK_STYLES)[number];
+type StartMode = "create" | "import";
 
 const SUGGESTIONS = [
   "suggestionBlouse",
@@ -46,7 +47,9 @@ export function OnboardingShell({ credits }: { credits: Credits }) {
   const [chartBusy, setChartBusy] = useState(false);
   const [chartError, setChartError] = useState<string | null>(null);
 
+  const [pendingId, setPendingId] = useState<string>();
   const [message, setMessage] = useState("");
+  const [startMode, setStartMode] = useState<StartMode>("create");
   const [submitting, setSubmitting] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
   const [skipping, setSkipping] = useState(false);
@@ -94,36 +97,34 @@ export function OnboardingShell({ credits }: { credits: Credits }) {
   }
 
   async function handleGenerate() {
+    if (submitting) return;
+    if (startMode === "import") {
+      setSubmitting(true);
+      await finish("/import");
+      return;
+    }
     const trimmed = message.trim();
     if (!trimmed || submitting) return;
     setSubmitting(true);
     setGenError(null);
     try {
-      const { id } = await api.createPattern();
-      let result = await api.generate(id, trimmed);
-      // #215: this step has no ClarifyCard to show the AI's questions, so a
-      // vague first message ("clarify") used to strand the user with a
-      // generic error on their very first pattern. Reusing the exact
-      // mechanism ClarifyCard's own "gerar assim mesmo" button uses --
-      // resend with `answering: true`, which lib/ai/decision.ts's answering
-      // guard forces to apply (with the model's best-guess defaults) even if
-      // it tries to ask again -- means onboarding never blocks on a question
-      // it has no UI to ask. This costs the one credit apply always costs;
-      // the first, clarifying attempt itself was free (ask never debits).
-      if (result.status === "clarify") {
-        result = await api.generate(id, t("step3.autoDefaultMessage"), {
-          answering: true,
-        });
-      }
-      // Anything other than a real draft (declined/error/insufficient_credits,
-      // or a thrown ApiError below) leaves the user on this step with a
-      // notice rather than navigating to a blank pattern.
-      if (result.status !== "ok" && result.status !== "conflict") {
-        setGenError(t("step3.generateError"));
-        setSubmitting(false);
+      const id = pendingId ?? (await api.createPattern()).id;
+      setPendingId(id);
+      const result = await api.generate(id, trimmed);
+      // Questions persist in the chat. Keep the choice of defaults and the
+      // subsequent credit spend in the user's hands via the editor's ClarifyCard.
+      if (["ok", "conflict", "clarify", "answered"].includes(result.status)) {
+        await finish(`/pattern/${id}`);
         return;
       }
-      await finish(`/pattern/${id}`);
+      setGenError(
+        result.status === "declined"
+          ? t("step3.declined")
+          : result.status === "insufficient_credits"
+            ? t("step3.insufficient")
+            : t("step3.generateError"),
+      );
+      setSubmitting(false);
     } catch {
       setGenError(t("step3.generateError"));
       setSubmitting(false);
@@ -293,26 +294,76 @@ export function OnboardingShell({ credits }: { credits: Credits }) {
             <h1 className="font-display text-title font-semibold">
               {t("step3.title")}
             </h1>
-            <Textarea
-              value={message}
-              onChange={(event) => setMessage(event.target.value)}
-              placeholder={t("step3.placeholder")}
-              className="bg-surface-alt"
-            />
-            <div className="flex flex-wrap gap-2">
-              {SUGGESTIONS.map((key) => (
-                <Button
-                  key={key}
-                  type="button"
-                  variant="outline"
-                  size="chrome"
-                  className="rounded-pill"
-                  onClick={() => setMessage(t(`step3.${key}`))}
+            <div
+              role="radiogroup"
+              aria-label={t("step3.startModeLabel")}
+              className="grid gap-[10px] sm:grid-cols-2"
+            >
+              {(["create", "import"] as const).map((mode) => (
+                <label
+                  key={mode}
+                  className={
+                    "rounded-item focus-within:ring-ring flex cursor-pointer flex-col gap-1 border p-[14px] text-left transition-colors focus-within:ring-2 " +
+                    (startMode === mode
+                      ? "border-olive bg-olive-tint border-2"
+                      : "border-border hover:bg-surface-alt")
+                  }
                 >
-                  {t(`step3.${key}`)}
-                </Button>
+                  <input
+                    type="radio"
+                    name="start-mode"
+                    value={mode}
+                    className="sr-only"
+                    checked={startMode === mode}
+                    aria-label={t(`step3.${mode}ModeTitle`)}
+                    disabled={submitting || skipping}
+                    onChange={() => {
+                      setStartMode(mode);
+                      setGenError(null);
+                    }}
+                  />
+                  <span className="text-control font-semibold">
+                    {t(`step3.${mode}ModeTitle`)}
+                  </span>
+                  <span className="text-muted-2 text-ui">
+                    {t(`step3.${mode}ModeSubtitle`)}
+                  </span>
+                </label>
               ))}
             </div>
+            {startMode === "create" && (
+              <>
+                <Textarea
+                  disabled={submitting || skipping}
+                  maxLength={MAX_CHAT_MESSAGE_LENGTH}
+                  aria-label={t("step3.placeholder")}
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  placeholder={t("step3.placeholder")}
+                  className="bg-surface-alt"
+                />
+                <div className="flex flex-wrap gap-2">
+                  {SUGGESTIONS.map((key) => (
+                    <Button
+                      key={key}
+                      type="button"
+                      variant="outline"
+                      size="chrome"
+                      className="rounded-pill"
+                      disabled={submitting || skipping}
+                      onClick={() => setMessage(t(`step3.${key}`))}
+                    >
+                      {t(`step3.${key}`)}
+                    </Button>
+                  ))}
+                </div>
+              </>
+            )}
+            {startMode === "import" && (
+              <p className="text-muted-2 text-ui">
+                {t("step3.importCost", { cost: COSTS.adjust })}
+              </p>
+            )}
             <Badge variant="notice" className="w-fit">
               {t("step3.creditsPill", { balance: credits.balance })}
             </Badge>
@@ -338,12 +389,18 @@ export function OnboardingShell({ credits }: { credits: Credits }) {
                   {t("skipButton")}
                 </Button>
                 <Button
-                  disabled={!message.trim() || submitting}
+                  disabled={
+                    (startMode === "create" && !message.trim()) ||
+                    submitting ||
+                    skipping
+                  }
                   onClick={handleGenerate}
                 >
                   {submitting
                     ? t("step3.generatingButton")
-                    : t("step3.generateCta", { cost: COSTS.adjust })}
+                    : startMode === "import"
+                      ? t("step3.importCta")
+                      : t("step3.generateCta", { cost: COSTS.adjust })}
                 </Button>
               </div>
             </div>

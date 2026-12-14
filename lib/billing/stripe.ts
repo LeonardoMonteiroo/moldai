@@ -412,8 +412,8 @@ function idOf(value: unknown): string | null {
  *
  * The event map, and why each is the one it is:
  *
- *  - `checkout.session.completed`, mode "payment"  -> topupPaid. A one-off
- *    session carries its own payment intent directly.
+ *  - Paid one-off sessions grant a topup on completion or delayed settlement.
+ *    Both paths use the same payment intent for idempotency.
  *  - `checkout.session.completed`, mode "subscription" -> IGNORED for
  *    money. The subscription's first payment arrives separately as
  *    `invoice.paid` / `subscription_create`, and crediting both would be
@@ -429,7 +429,8 @@ function idOf(value: unknown): string | null {
  */
 export function parseGatewayEvent(event: Stripe.Event): GatewayEvent {
   switch (event.type) {
-    case "checkout.session.completed": {
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded": {
       const session = event.data.object;
       const parsed = parsePurchaseMetadata(session.metadata);
       if (!parsed) {
@@ -440,6 +441,9 @@ export function parseGatewayEvent(event: Stripe.Event): GatewayEvent {
           kind: "ignored",
           reason: "subscription session credited via invoice.paid",
         };
+      }
+      if (session.mode !== "payment" || session.payment_status !== "paid") {
+        return { kind: "ignored", reason: "one-off payment not settled" };
       }
       const paymentIntentId = idOf(session.payment_intent);
       if (!paymentIntentId) {

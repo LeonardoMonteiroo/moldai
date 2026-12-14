@@ -235,16 +235,57 @@ describe("OnboardingShell", () => {
     expect(api.completeOnboarding).toHaveBeenCalledWith("brand");
   });
 
-  // #215: a vague first message used to strand the user on a generic error --
-  // there is no ClarifyCard here to show the AI's questions. It must instead
-  // silently retry with answering:true (the same mechanism ClarifyCard's own
-  // "gerar assim mesmo" button uses), which forces the AI to apply its best
-  // guess instead of asking again.
-  it("retries with answering:true and defaults when the AI asks a clarifying question", async () => {
+  it("allows keyboard switching without losing a typed description and shows import cost", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<OnboardingShell credits={CREDITS} />);
+    await goToStep3(user);
+    const step = ptBR.Onboarding.step3;
+    await user.type(
+      screen.getByPlaceholderText(step.placeholder),
+      "Saia longa",
+    );
+    screen.getByRole("radio", { name: step.createModeTitle }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(
+      screen.getByRole("radio", { name: step.importModeTitle }),
+    ).toBeChecked();
+    expect(
+      screen.getByText(
+        translatorFor("Onboarding")("step3.importCost", { cost: COSTS.adjust }),
+      ),
+    ).toBeVisible();
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByPlaceholderText(step.placeholder)).toHaveValue(
+      "Saia longa",
+    );
+    expect(api.generate).not.toHaveBeenCalled();
+  });
+
+  it("offers an import-first path without creating or charging a blank pattern", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<OnboardingShell credits={CREDITS} />);
+    await goToStep3(user);
+
+    await user.click(
+      screen.getByRole("radio", {
+        name: ptBR.Onboarding.step3.importModeTitle,
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: ptBR.Onboarding.step3.importCta }),
+    );
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/import"));
+    expect(api.createPattern).not.toHaveBeenCalled();
+    expect(api.generate).not.toHaveBeenCalled();
+    expect(api.completeOnboarding).toHaveBeenCalledWith("brand");
+  });
+
+  it("opens the persisted clarification in the editor without spending a credit on defaults", async () => {
     vi.mocked(api.createPattern).mockResolvedValue({ id: "p1" });
-    vi.mocked(api.generate)
-      .mockResolvedValueOnce({ status: "clarify" } as never)
-      .mockResolvedValueOnce({ status: "ok" } as never);
+    vi.mocked(api.generate).mockResolvedValueOnce({
+      status: "clarify",
+    } as never);
 
     const user = userEvent.setup();
     renderWithIntl(<OnboardingShell credits={CREDITS} />);
@@ -264,17 +305,11 @@ describe("OnboardingShell", () => {
     );
 
     await waitFor(() => expect(push).toHaveBeenCalledWith("/pattern/p1"));
-    expect(api.generate).toHaveBeenCalledTimes(2);
+    expect(api.generate).toHaveBeenCalledTimes(1);
     expect(api.generate).toHaveBeenNthCalledWith(
       1,
       "p1",
       ptBR.Onboarding.step3.suggestionBlouse,
-    );
-    expect(api.generate).toHaveBeenNthCalledWith(
-      2,
-      "p1",
-      ptBR.Onboarding.step3.autoDefaultMessage,
-      { answering: true },
     );
   });
 
@@ -301,11 +336,21 @@ describe("OnboardingShell", () => {
 
     await waitFor(() =>
       expect(
-        screen.getByText(ptBR.Onboarding.step3.generateError),
+        screen.getByText(ptBR.Onboarding.step3.declined),
       ).toBeInTheDocument(),
     );
     expect(push).not.toHaveBeenCalled();
     expect(screen.getByText(ptBR.Onboarding.step3.title)).toBeInTheDocument();
+    vi.mocked(api.generate).mockResolvedValueOnce({ status: "ok" } as never);
+    await user.click(
+      screen.getByRole("button", {
+        name: translatorFor("Onboarding")("step3.generateCta", {
+          cost: COSTS.adjust,
+        }),
+      }),
+    );
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/pattern/p1"));
+    expect(api.createPattern).toHaveBeenCalledTimes(1);
   });
 
   it("step 2: Pular por agora stamps onboarding and navigates home without generating", async () => {
