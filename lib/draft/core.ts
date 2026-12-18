@@ -1113,13 +1113,7 @@ export function autoLayout(
 // collapses the fraction back to `explicitCm / rowReferenceCm *
 // rowReferenceCm === explicitCm`, byte-identical to the pre-#249 behavior.
 //
-// Lives here, not in lib/draft/skirt.ts or lib/draft/trousers.ts, because
-// lib/draft/engine/freesewing/designs/{skirt,trousers}.ts (a DIFFERENT,
-// independently-scored engine -- see docs/architecture/drafting.md's
-// "swappable choice, not the only code path") need the identical formula
-// and must not import moldai's own drafter modules to get it -- core.ts is
-// the shared, engine-agnostic infrastructure both engines already depend on
-// (this function included).
+// Shared by skirts and trousers.
 export function gradedLengthCm(
   explicitCm: number | undefined,
   rowReferenceCm: number,

@@ -17,17 +17,6 @@ import { MEASUREMENT_KEYS, type Measurements } from "@/lib/measurements";
 // those existing rows the moment this schema (used by
 // PatternStateSchema/SizeChartDataSchema/SloperDataSchema) reads them back.
 //
-// #269 promoted four of the original eight EXTENDED keys (bicep,
-// bustPointHeight, neckGirth, bustSpan) to CORE and added 14 more,
-// unconditionally required -- both are OUT of this mask now, deliberately.
-// Making them required here (rather than relaxing the mask to cover them
-// too) is safe specifically BECAUSE scripts/backfill-freesewing-
-// measurements.ts already filled every already-persisted Pattern/SizeChart/
-// Sloper/PatternVersion row before this schema was tightened -- see
-// docs/decisions/drafting.md. Tightening this schema again in the future
-// without running an equivalent backfill first reopens the exact failure
-// the migration-safety review caught: every existing row silently rejected
-// at the read boundary, not a downstream drafter throw.
 //
 // The mask is a small hardcoded literal, not derived from
 // EXTENDED_MEASUREMENT_KEYS the way the base shape above is derived from

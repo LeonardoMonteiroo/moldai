@@ -99,3 +99,7 @@ next-env.d.ts
 /.design-sync/learnings/
 /.design-sync/node_modules
 /.ds-entry.ts
+
+/cad/node_modules/
+/cad/out/
+/public/cad/

@@ -304,30 +304,6 @@ describe("withPattern", () => {
     });
   }
 
-  // #267: pattern.engine must be named in PatternSchema or it is stripped
-  // the same way an unnamed style field was (STYLE_FLAG_CASES above).
-  it("keeps pattern.engine across a read-modify-write round trip", async () => {
-    const seeded = seedPatternState(t);
-    seeded.pattern = { ...seeded.pattern, engine: "moldai" };
-    rows = [
-      {
-        id: "m1",
-        userId: "u1",
-        data: JSON.parse(JSON.stringify(seeded)),
-        updatedAt: new Date(),
-      },
-    ];
-
-    await withPattern("m1", "u1", (state) => bumpVersion(state));
-
-    const saved = rows.find((r) => r.id === "m1")!.data as {
-      pattern: { engine?: string };
-    };
-    expect(saved.pattern.engine).toBe("moldai");
-  });
-
-  // #280: same trap as pattern.engine above -- cutQuantities must be named
-  // in PatternSchema or it is stripped on the very next mutating turn.
   it("keeps pattern.cutQuantities across a read-modify-write round trip", async () => {
     const seeded = seedPatternState(t);
     seeded.pattern = { ...seeded.pattern, cutQuantities: { M: 2, G: 1 } };

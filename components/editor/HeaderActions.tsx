@@ -35,9 +35,11 @@ export function HeaderActions({
   generating: boolean;
 }) {
   const t = useTranslations("Footer");
+  const production = useTranslations("Production");
 
   const saveAsSloper = useEditorStore((s) => s.saveAsSloper);
   const [savingBase, setSavingBase] = useState(false);
+  const [productionError, setProductionError] = useState(false);
   const [baseName, setBaseName] = useState(pattern.name);
   const [baseNotice, setBaseNotice] = useState<{
     tone: "ok" | "error";
@@ -72,7 +74,39 @@ export function HeaderActions({
     !pattern.spec;
 
   return (
-    <div className="relative flex items-center gap-[7px]">
+    <div className="relative flex flex-wrap items-center gap-[7px]">
+      <Button variant="outline" size="chrome" asChild>
+        <Link
+          href={`/pattern/${pattern.id}/production`}
+          onClick={async (event) => {
+            const session = useEditorStore.getState().cadSession;
+            if (
+              session?.patternId !== pattern.id ||
+              event.metaKey ||
+              event.ctrlKey ||
+              event.altKey ||
+              event.shiftKey
+            )
+              return;
+            event.preventDefault();
+            const href = event.currentTarget.href;
+            setProductionError(false);
+            try {
+              await session.prepare(false);
+              window.location.assign(href);
+            } catch {
+              setProductionError(true);
+            }
+          }}
+        >
+          {production("title")}
+        </Link>
+      </Button>
+      {productionError && (
+        <span role="alert" className="text-meta text-alert">
+          {production("saveCadFirst")}
+        </span>
+      )}
       <Button variant="outline" size="chrome" asChild>
         <Link href={`/pattern/${pattern.id}/versions`}>
           {t("versionsHistoryButton")}

@@ -2,7 +2,6 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { validateSpec, seamCheck } from "./garment";
 import { draftPiecesCm, measureSeamGraph } from "./engine/facade";
 import {
-  DEFAULT_ENGINE_ID,
   MOLDAI_CAPABILITY,
   checkEngineSupport,
   unmetStyleRequirement,
@@ -429,7 +428,7 @@ function armholeCarveOutHolds(
     ...spec,
     style: { ...spec.style, armholeDeepenCm: 0 },
   };
-  const twinGraph = measureSeamGraph(DEFAULT_ENGINE_ID, twinSpec, baseRow, t);
+  const twinGraph = measureSeamGraph(twinSpec, baseRow, t);
   if (seamCheck(twinGraph).length !== 0) {
     return {
       holds: false,
@@ -490,8 +489,8 @@ function runGatesForBody(body: SampledBody, specs: GarmentSpec[]): GateReport {
     let pieces: DraftedPiece[];
     let graph: SeamMeasurement[];
     try {
-      pieces = draftPiecesCm(DEFAULT_ENGINE_ID, effectiveSpec, rawBaseRow, t);
-      graph = measureSeamGraph(DEFAULT_ENGINE_ID, effectiveSpec, rawBaseRow, t);
+      pieces = draftPiecesCm(effectiveSpec, rawBaseRow, t);
+      graph = measureSeamGraph(effectiveSpec, rawBaseRow, t);
     } catch (e) {
       push(index, "draftThrew", (e as Error).message);
       continue;

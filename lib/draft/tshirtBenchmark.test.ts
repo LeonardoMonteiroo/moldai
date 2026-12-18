@@ -2,12 +2,7 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { writeFileSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { draftPiecesCm } from "./engine/facade";
-import {
-  ENGINE_IDS,
-  checkEngineSupport,
-  type EngineId,
-} from "./engine/capability";
-import { getEngine } from "./engine/registry";
+import { MOLDAI_CAPABILITY, checkEngineSupport } from "./engine/capability";
 import { bbox, catmullRomSegments, curveArcLengthCm } from "./core";
 import type { DraftedPiece, Pt } from "./core";
 import { SIZE_TABLE_MALE } from "@/lib/measurements";
@@ -20,21 +15,9 @@ import benchmark from "@/docs/reference/tshirt-benchmark/measurements.json";
 // against docs/reference/tshirt-benchmark/measurements.json. The original
 // spec's explicit decision was to report every delta, never pass/fail on
 // one (see spec.md's Assumptions & Out of Scope). #242 narrows that for
-// three specific, well-understood moldai deltas only -- see the "gated
+// specific, well-understood MoldAI deltas only -- see the "gated
 // deltas (#242)" describe block below for the tolerances and their
-// rationale. Every other delta, and every freesewing delta, still only
-// reports, unchanged from the original decision.
-//
-// #267: this is the harness docs/decisions/drafting.md names as "any
-// registered engine scored on one set of metrics" -- it loops ENGINE_IDS,
-// not a single hardcoded draftPiecesCm call. With one engine registered
-// this produces the exact same 16 rows as before; the loop is what makes a
-// future second engine's own numbers land in this same report rather than
-// a throwaway project outside the repo (the #266 spike's own limitation).
-// docs/decisions/drafting.md also records why the two representation-
-// dependent metrics below (rectilinearPerimeterCm/curvePerimeterCm split,
-// and the orientation-dependent widthCm/heightCm) are not comparable
-// ACROSS engines -- only perimeterCm/areaCm2 are.
+// rationale. Other deltas are informational.
 
 type PieceMetrics = {
   perimeterCm: number;
@@ -127,37 +110,16 @@ function measurePiece(piece: DraftedPiece): PieceMetrics {
 }
 
 const GRADE = ["P", "M", "G", "GG"] as const;
-// Benchmark-piece-id mapping stays here, keyed per engine, rather than on
-// EngineCapability: this is test metadata (which of THIS benchmark's piece
-// names correspond to which of an engine's own piece ids), not a capability
-// the app itself needs to know. An engine with no entry here is reported as
-// unmapped rather than silently scored against zeroed rows.
-const PIECE_IDS_BY_ENGINE: Record<
-  EngineId,
-  Record<string, string> | undefined
-> = {
-  moldai: {
-    back: "body-back",
-    front: "body-front",
-    sleeve: "sleeve",
-    collarBand: "collar",
-  },
-  // #269: the freesewing adapter (lib/draft/engine/freesewing/designs/
-  // teagan.ts) reuses our OWN canonical piece ids for front/back/sleeve, so
-  // the mapping is identical to moldai's for those three. collarBand is
-  // deliberately absent -- Teagan draws no collar band at all
-  // (docs/reference/freesewing-spike's own finding) -- which reports as a
-  // zeroed row below, not a silent drop.
-  freesewing: {
-    back: "body-back",
-    front: "body-front",
-    sleeve: "sleeve",
-  },
+const pieceIds = {
+  back: "body-back",
+  front: "body-front",
+  sleeve: "sleeve",
+  collarBand: "collar",
 };
 const BENCHMARK_PIECES = ["back", "front", "sleeve", "collarBand"] as const;
 type BenchmarkPiece = (typeof BENCHMARK_PIECES)[number];
 
-// #242: gate three of the deltas above -- the ones docs/decisions/
+// #242: gate the comparable deltas above -- the ones docs/decisions/
 // drafting.md and .specs/features/tshirt-fit-calibration/spec.md already
 // document as a real, understood shape (not measurement noise) -- so a
 // FURTHER regression on top of the already-known gap gets caught, without
@@ -186,9 +148,9 @@ type BenchmarkPiece = (typeof BENCHMARK_PIECES)[number];
 //   delta partly reflects (it shrinks from P to GG, the signature of a
 //   per-size grading-rate mismatch against SIZE_TABLE_MALE, not a fixed
 //   formula bug).
-// - SLEEVE_CAP_HEIGHT_TOLERANCE_PCT (sleeve heightCm, i.e. cap height +
-//   hem): one tier looser than panel height, since this figure is a
-//   compound of the cap curve AND the knit-ease/bicep formulas.
+// The sleeve comparison is informational. Its benchmark height spans the
+// entire reference piece (47.33 cm at M), including the hem. It is not the
+// cap height or a target for the short sleeve in the MoldAI size chart.
 // - BACK_ARMHOLE_CURVE_TOLERANCE_PCT (back panel curvePerimeterCm, i.e.
 //   the armhole + neckline curve length): the loosest tier. docs/
 //   decisions/drafting.md's own analysis already names this delta's shape
@@ -208,14 +170,10 @@ type BenchmarkPiece = (typeof BENCHMARK_PIECES)[number];
 // deltas measure against, widening both relative to the benchmark's own
 // (uncalibrated) figure. Re-derived against the real post-#282 deltas
 // (`comparison-report.md`, worst graded size in parens): back
-// curvePerimeterCm 31.4%-33.7% (P) and sleeve heightCm 28.3%-29.2% (GG).
+// curvePerimeterCm 31.4%-33.7% (P).
 // Panel height is unaffected (bust ease has no bearing on panel height)
-// and stays comfortably inside its original 15%, so only these two moved.
-// Both keep ~19% headroom above today's worst size, same margin the
-// original picks held, and the same relative tiering (panel height <
-// sleeve cap height < back armhole curve) by corroboration confidence.
+// and stays comfortably inside its original 15%.
 const PANEL_HEIGHT_TOLERANCE_PCT = 0.15;
-const SLEEVE_CAP_HEIGHT_TOLERANCE_PCT = 0.35;
 const BACK_ARMHOLE_CURVE_TOLERANCE_PCT = 0.4;
 
 function relativeDelta(ours: number, bench: number): number {
@@ -232,20 +190,14 @@ function tshirtSpec(): GarmentSpec {
 }
 
 interface ReportRow {
-  engine: EngineId;
+  engine: typeof MOLDAI_CAPABILITY.id;
   piece: BenchmarkPiece;
   size: (typeof GRADE)[number];
   ours: PieceMetrics;
   benchmark: PieceMetrics;
 }
 
-interface SkippedEngine {
-  engine: EngineId;
-  reason: string;
-}
-
 let rows: ReportRow[] = [];
-let skipped: SkippedEngine[] = [];
 let reportPath: string;
 
 beforeAll(() => {
@@ -256,73 +208,35 @@ beforeAll(() => {
     ),
   );
   rows = [];
-  skipped = [];
 
-  for (const engineId of ENGINE_IDS) {
-    const pieceIds = PIECE_IDS_BY_ENGINE[engineId];
-    if (!pieceIds) {
-      skipped.push({
+  const capability = MOLDAI_CAPABILITY;
+  const engineId = capability.id;
+  const gaps = checkEngineSupport(capability, tshirtSpec(), SIZE_TABLE_MALE.M);
+  const blocking = gaps.find(
+    (g) => g.kind === "type" || g.kind === "measurements",
+  );
+  expect(blocking).toBeUndefined();
+
+  for (const size of GRADE) {
+    const pieces = draftPiecesCm(tshirtSpec(), SIZE_TABLE_MALE[size], t);
+    for (const benchPiece of BENCHMARK_PIECES) {
+      const pieceId = pieceIds[benchPiece];
+      const piece = pieces.find((p) => p.id === pieceId);
+      if (!piece) throw new Error(`Missing Moldai piece ${pieceId} at ${size}`);
+      const ours = measurePiece(piece);
+      const benchmarkMetrics = (
+        benchmark.pieces as Record<
+          string,
+          { sizes: Record<string, PieceMetrics> }
+        >
+      )[benchPiece].sizes[size];
+      rows.push({
         engine: engineId,
-        reason: "declares no benchmark piece mapping (PIECE_IDS_BY_ENGINE)",
+        piece: benchPiece,
+        size,
+        ours,
+        benchmark: benchmarkMetrics,
       });
-      continue;
-    }
-    const capability = getEngine(engineId).capability;
-    // #267: SIZE_TABLE_MALE may not satisfy a future engine's own required
-    // measurements -- reported and skipped, never a throw or a silent zero
-    // row. Checked once per engine against the M row; the tshirt archetype
-    // itself is also checked (an engine that doesn't draft tshirt at all
-    // gets the same treatment).
-    const gaps = checkEngineSupport(
-      capability,
-      tshirtSpec(),
-      SIZE_TABLE_MALE.M,
-    );
-    const blocking = gaps.find(
-      (g) => g.kind === "type" || g.kind === "measurements",
-    );
-    if (blocking) {
-      skipped.push({ engine: engineId, reason: JSON.stringify(blocking) });
-      continue;
-    }
-
-    for (const size of GRADE) {
-      const pieces = draftPiecesCm(
-        engineId,
-        tshirtSpec(),
-        SIZE_TABLE_MALE[size],
-        t,
-      );
-      for (const benchPiece of BENCHMARK_PIECES) {
-        const pieceId = pieceIds[benchPiece];
-        const piece = pieceId ? pieces.find((p) => p.id === pieceId) : null;
-        // A missing piece (e.g. collar declined by a future default change)
-        // is reported as a zeroed row rather than silently dropped, so the
-        // report's row count stays a constant, checkable number.
-        const ours = piece
-          ? measurePiece(piece)
-          : {
-              perimeterCm: 0,
-              areaCm2: 0,
-              rectilinearPerimeterCm: 0,
-              curvePerimeterCm: 0,
-              widthCm: 0,
-              heightCm: 0,
-            };
-        const benchmarkMetrics = (
-          benchmark.pieces as Record<
-            string,
-            { sizes: Record<string, PieceMetrics> }
-          >
-        )[benchPiece].sizes[size];
-        rows.push({
-          engine: engineId,
-          piece: benchPiece,
-          size,
-          ours,
-          benchmark: benchmarkMetrics,
-        });
-      }
     }
   }
 
@@ -333,31 +247,13 @@ beforeAll(() => {
     "test run, never hand-edited. No numeric delta here is a pass/fail gate; see",
     "the feature spec's Assumptions for why.",
     "",
-    "Scores every registered drafting engine (see `lib/draft/engine/registry.ts`)",
-    "on the same six metrics -- `moldai` and `freesewing` today.",
-    "`perimeterCm`/`areaCm2` are representation- and orientation-invariant and",
-    "comparable across engines; `rectilinearPerimeterCm`/`curvePerimeterCm`",
-    "(how a curve/straight split is represented) and `widthCm`/`heightCm`",
-    "(bounding-box orientation) are not -- see docs/decisions/drafting.md.",
-    "Before #282, this app's own tshirt ease constant was solved backwards",
-    "from this benchmark's own contested `widthCm` figure, which made an",
-    '"ours is closer" reading of `widthCm`/`perimeterCm`/`areaCm2` circular.',
-    "#282 replaced that calibration (see docs/decisions/drafting.md), so",
-    "those readings are no longer circular here -- but",
-    "`rectilinearPerimeterCm`/`curvePerimeterCm` and `widthCm`/`heightCm`",
-    "still aren't comparable across engines for the representation/",
-    "orientation reasons above, independent of calibration. `areaCm2` is the",
-    "fair comparison, and freesewing's own tshirt panel reads closer to the",
-    "benchmark's real garment there than moldai's now does.",
+    "Moldai results against the reference garment. Area and perimeter are orientation-independent.",
     "",
     "Note on `collarBand` rows: this app drafts the band as a horizontal strip",
     "(widthCm = strip length, heightCm = band height); the benchmark's own export",
     "draws it rotated 90 degrees (widthCm = band height, heightCm = strip length).",
     "A rectangle's own orientation is arbitrary, so widthCm/heightCm read as swapped",
     "there -- compare perimeterCm/areaCm2 instead, which are orientation-invariant.",
-    "freesewing's own collarBand rows are all zero -- a declared capability gap,",
-    "not a bug: Teagan draws no collar/neckband at all (FREESEWING_CAPABILITY's",
-    "own tshirt.collar is empty), so there is no piece here to measure.",
     "",
     "| Engine | Piece | Size | Metric | Ours | Benchmark | Delta |",
     "| ------ | ----- | ---- | ------ | ---- | --------- | ----- |",
@@ -372,24 +268,12 @@ beforeAll(() => {
       );
     }
   }
-  if (skipped.length > 0) {
-    lines.push(
-      "",
-      "## Engines not scored",
-      "",
-      "| Engine | Reason |",
-      "| ------ | ------ |",
-      ...skipped.map((s) => `| ${s.engine} | ${s.reason} |`),
-    );
-  }
   writeFileSync(reportPath, lines.join("\n") + "\n");
 });
 
 describe("tshirt benchmark comparison", () => {
-  it("drafts and measures every registered engine's 4 sizes x 4 pieces", () => {
-    expect(rows).toHaveLength(
-      ENGINE_IDS.length * GRADE.length * BENCHMARK_PIECES.length,
-    );
+  it("measures all four pieces in each of four sizes", () => {
+    expect(rows).toHaveLength(GRADE.length * BENCHMARK_PIECES.length);
   });
 
   it("every row carries all 6 metrics for both ours and the benchmark", () => {
@@ -399,16 +283,6 @@ describe("tshirt benchmark comparison", () => {
         expect(Number.isFinite(row.ours[key])).toBe(true);
         expect(typeof row.benchmark[key]).toBe("number");
       }
-    }
-  });
-
-  // #267: an engine that can't be scored (no piece mapping, or a
-  // capability gap against the benchmark's own measurements) is reported
-  // with a stated reason, never silently absent from the report and never
-  // a thrown error that would fail every other engine's rows too.
-  it("reports a stated reason for any engine it could not score, never a silent skip", () => {
-    for (const s of skipped) {
-      expect(s.reason.length).toBeGreaterThan(0);
     }
   });
 
@@ -435,10 +309,9 @@ describe("tshirt benchmark comparison", () => {
   it("the report's 'ours' figures match what measurePiece independently computed for the same draft (round-trip, not a threshold)", () => {
     const content = readReport();
     const size = "M";
-    const engine = ENGINE_IDS[0];
-    const pieceIds = PIECE_IDS_BY_ENGINE[engine]!;
+    const engine = MOLDAI_CAPABILITY.id;
     const spec = tshirtSpec();
-    const pieces = draftPiecesCm(engine, spec, SIZE_TABLE_MALE[size], t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE_MALE[size], t);
     const front = pieces.find((p) => p.id === pieceIds.front)!;
     const metrics = measurePiece(front);
     const line = content
@@ -472,12 +345,6 @@ const GATES: {
     tolerancePct: BACK_ARMHOLE_CURVE_TOLERANCE_PCT,
   },
   {
-    label: "sleeve cap height (heightCm)",
-    pieces: ["sleeve"],
-    metric: "heightCm",
-    tolerancePct: SLEEVE_CAP_HEIGHT_TOLERANCE_PCT,
-  },
-  {
     label: "front/back panel height (heightCm)",
     pieces: ["front", "back"],
     metric: "heightCm",
@@ -485,7 +352,20 @@ const GATES: {
   },
 ];
 
-describe("gated deltas (#242): moldai's armhole/cap curve length and panel height must not drift further than the already-documented gap", () => {
+describe("gated T-shirt dimensions", () => {
+  it.each(GRADE)(
+    "uses the chart's shoulder-to-hem length for the short sleeve in %s",
+    (size) => {
+      const row = SIZE_TABLE_MALE[size];
+      const sleeve = draftPiecesCm(tshirtSpec(), row, t).find(
+        (piece) => piece.id === "sleeve",
+      )!;
+      expect(measurePiece(sleeve).heightCm).toBeCloseTo(
+        row.shortSleeveLength,
+        3,
+      );
+    },
+  );
   it.each(GATES)(
     "$label stays within tolerance of the benchmark at every graded size",
     ({ pieces, metric, tolerancePct }) => {

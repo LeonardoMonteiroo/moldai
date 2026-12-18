@@ -1,5 +1,6 @@
 import type { GarmentSpec, ClarifyQuestion } from "@/lib/types";
 import { validateSpec, validateQuestions } from "@/lib/draft/garment";
+import { MOLDAI_CAPABILITY } from "@/lib/draft/engine/capability";
 import {
   describeSpecAdjustments,
   type SpecAdjustment,
@@ -33,6 +34,25 @@ export interface AiDecision {
   // when empty, so a clean spec adds nothing to this object and every
   // existing bare-literal AiDecision mock (route.test.ts) keeps typechecking.
   adjustments?: SpecAdjustment[];
+}
+
+// Some models fill unrelated options with explicit negatives. Remove only
+// those placeholders. Retain positive requests for the unsupported-option
+// notice and keep meaningful negatives on garments that support them.
+function validateModelSpec(raw: unknown) {
+  const spec = validateSpec(raw);
+  const adjustments = describeSpecAdjustments(raw, spec);
+  const fields: readonly string[] =
+    MOLDAI_CAPABILITY.styleFieldsByType[spec.type];
+  for (const key of Object.keys(spec.style) as (keyof GarmentSpec["style"])[]) {
+    const value = spec.style[key];
+    const applicable =
+      fields.includes(key) && (key !== "cuff" || spec.style.sleeve === "long");
+    if (!applicable && (value === false || value === "none")) {
+      delete spec.style[key];
+    }
+  }
+  return { spec, adjustments };
 }
 
 // Pure post-processing of the model's raw tool payload. Normalizes ask→apply
@@ -77,8 +97,7 @@ export function resolveDecision(
   if (input.decision === "ask" && !answering) {
     const questions = validateQuestions(input.questions);
     if (questions.length > 0) {
-      const spec = validateSpec(input.spec);
-      const adjustments = describeSpecAdjustments(input.spec, spec);
+      const { spec, adjustments } = validateModelSpec(input.spec);
       return {
         decision: "ask",
         spec,
@@ -104,8 +123,7 @@ export function resolveDecision(
   if (decision === "explain" && message.trim() === "") {
     throw new Error("decision=explain without an assistantMessage");
   }
-  const spec = validateSpec(input.spec);
-  const adjustments = describeSpecAdjustments(input.spec, spec);
+  const { spec, adjustments } = validateModelSpec(input.spec);
   return {
     decision,
     spec,

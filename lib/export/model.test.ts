@@ -14,7 +14,6 @@ import { t } from "@/lib/i18n/test-translate";
 import { DECORATION_CASES } from "@/lib/draft/fixtures";
 import { STYLE_LIMITS } from "@/lib/draft/garment";
 import { draftPiecesCm } from "@/lib/draft/engine/facade";
-import { DEFAULT_ENGINE_ID } from "@/lib/draft/engine/capability";
 
 describe("outlineSegments", () => {
   it("emits line on an edge outside a span and cubic inside a span", () => {
@@ -57,7 +56,7 @@ describe("outlinePath / outlineSegments cross-path parity (#86)", () => {
     let cubicCount = 0;
     for (const [, spec] of DECORATION_CASES) {
       const base = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
-      const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, base, t);
+      const pieces = draftPiecesCm(spec, base, t);
       for (const dp of pieces) {
         const spans = dp.curvedSpans ?? [];
         if (spans.length === 0) continue;
@@ -377,10 +376,12 @@ describe("buildExportModel", () => {
       }
     });
 
-    it("a piece with no darts carries neither internalFoldLines nor drillHoles", () => {
+    it("exports the ribbing fold without adding dart marks to the T-shirt", () => {
       const model = buildExportModel(fakePattern(), t); // tshirt: darts forced false
       for (const piece of model.pieces) {
-        expect(piece.internalFoldLines).toBeUndefined();
+        if (piece.id === "collar")
+          expect(piece.internalFoldLines).toHaveLength(1);
+        else expect(piece.internalFoldLines).toBeUndefined();
         expect(piece.drillHoles).toBeUndefined();
       }
     });
@@ -657,16 +658,19 @@ describe("buildExportModel", () => {
     // already points *along* the fold -- offsetting it like any other
     // vertex keeps it on the fold line with no special-casing (see the
     // "no boundary edge is ever literally the fold" argument in offset.ts).
-    it("an axis-of-symmetry vertex (the fold's own endpoint) offsets straight along the fold, never sideways", () => {
+    it("keeps the offset of both symmetry-axis endpoints on the axis", () => {
       const model = buildExportModel(fakePattern(), t);
       const front = model.pieces.find((p) => p.id === "body-front")!;
       const cut = flattenOutlineCm(front.cutOutline, TOL_CM);
-      const dist = (p: ExPt, q: ExPt) => Math.hypot(p.x - q.x, p.y - q.y);
-      for (const foldPt of front.fold!) {
-        const closest = cut.reduce((best, p) =>
-          dist(p, foldPt) < dist(best, foldPt) ? p : best,
-        );
-        expect(closest.x).toBeCloseTo(foldPt.x, 2);
+      const [neck, hem] = [...front.fold!].sort((a, b) => a.y - b.y);
+      const onAxis = cut.filter((point) => Math.abs(point.x - neck.x) < 0.01);
+      expect(onAxis).toHaveLength(2);
+      for (const clearance of [
+        neck.y - Math.min(...onAxis.map((point) => point.y)),
+        Math.max(...onAxis.map((point) => point.y)) - hem.y,
+      ]) {
+        expect(clearance).toBeGreaterThanOrEqual(1.45);
+        expect(clearance).toBeLessThanOrEqual(1.65);
       }
     });
   });

@@ -1,7 +1,10 @@
 import { describe, it, expect } from "vitest";
 import type { GarmentSpec } from "@/lib/types";
 import { buildSpecParams, STYLE_VALUE_CATALOG } from "./specParams";
-import { CAPABILITIES, STYLE_ENUM_FIELDS } from "@/lib/draft/engine/capability";
+import {
+  MOLDAI_CAPABILITY,
+  STYLE_ENUM_FIELDS,
+} from "@/lib/draft/engine/capability";
 
 function spec(overrides: Partial<GarmentSpec> = {}): GarmentSpec {
   return {
@@ -17,7 +20,6 @@ describe("buildSpecParams (#332)", () => {
   it("lists only the style fields the spec actually carries", () => {
     const params = buildSpecParams(
       spec({ style: { neckline: "V", darts: true } }),
-      "moldai",
     );
     expect(params.map((p) => p.field)).toEqual(["neckline", "darts"]);
   });
@@ -29,7 +31,6 @@ describe("buildSpecParams (#332)", () => {
   it("omits seamAllowanceCm, which the piece cards below already state", () => {
     const params = buildSpecParams(
       spec({ style: { neckline: "V", seamAllowanceCm: 1.5 } }),
-      "moldai",
     );
     expect(params.map((p) => p.field)).toEqual(["neckline"]);
   });
@@ -40,13 +41,11 @@ describe("buildSpecParams (#332)", () => {
   it("omits a cuff that a short sleeve means was never drafted", () => {
     const shortSleeve = buildSpecParams(
       spec({ style: { sleeve: "short", cuff: "straight" } }),
-      "moldai",
     );
     expect(shortSleeve.map((p) => p.field)).toEqual(["sleeve"]);
 
     const longSleeve = buildSpecParams(
       spec({ style: { sleeve: "long", cuff: "straight" } }),
-      "moldai",
     );
     expect(longSleeve.map((p) => p.field)).toEqual(["sleeve", "cuff"]);
   });
@@ -68,13 +67,13 @@ describe("buildSpecParams (#332)", () => {
   });
 
   it("returns nothing for a spec whose style is still empty", () => {
-    expect(buildSpecParams(spec(), "moldai")).toEqual([]);
+    expect(buildSpecParams(spec())).toEqual([]);
   });
 
   // The order is the engine's own declaration order, never a second ordering
   // table -- the lib/draft/formFields.ts precedent.
   it("follows the engine's declared field order, not the spec object's key order", () => {
-    const declared = CAPABILITIES.moldai.styleFieldsByType.blouse;
+    const declared = MOLDAI_CAPABILITY.styleFieldsByType.blouse;
     const params = buildSpecParams(
       spec({
         style: {
@@ -86,7 +85,6 @@ describe("buildSpecParams (#332)", () => {
           sleeve: "long",
         },
       }),
-      "moldai",
     );
     const fields = params.map((p) => p.field);
     expect(fields).toEqual([...declared].filter((f) => fields.includes(f)));
@@ -101,34 +99,8 @@ describe("buildSpecParams (#332)", () => {
       // (SKIRT_WEARING_EASE_CM is a fixed constant), so MOLDAI_CAPABILITY
       // does not list it for a skirt.
       spec({ type: "skirt", style: { fit: "loose", skirt: "a-line" } }),
-      "moldai",
     );
     expect(params.map((p) => p.field)).toEqual(["skirt"]);
-  });
-
-  it("omits a field the engine does not read for a type it does draft", () => {
-    // freesewing's blouse (Diana) reads only `sleeve` -- a neckline set on
-    // that pattern shaped nothing, so it is not presented as if it had.
-    const params = buildSpecParams(
-      spec({ style: { neckline: "V", sleeve: "long" } }),
-      "freesewing",
-    );
-    expect(params.map((p) => p.field)).toEqual(["sleeve"]);
-  });
-
-  it("reads the frozen engine, so the same spec yields different panels", () => {
-    const s = spec({
-      type: "skirt",
-      style: { skirt: "circle", waistband: "straight" },
-    });
-    expect(buildSpecParams(s, "moldai").map((p) => p.field)).toEqual([
-      "skirt",
-      "waistband",
-    ]);
-    // FREESEWING_CAPABILITY.styleFieldsByType.skirt (Sandy) has no waistband.
-    expect(buildSpecParams(s, "freesewing").map((p) => p.field)).toEqual([
-      "skirt",
-    ]);
   });
 
   it("classifies each field as enum, cm or boolean", () => {
@@ -140,7 +112,6 @@ describe("buildSpecParams (#332)", () => {
           darts: true,
         },
       }),
-      "moldai",
     );
     expect(params).toEqual([
       { field: "neckline", kind: "enum", value: "round" },
@@ -152,7 +123,6 @@ describe("buildSpecParams (#332)", () => {
   it("keeps a false boolean and a zero cm value -- only `undefined` means unset", () => {
     const params = buildSpecParams(
       spec({ style: { darts: false, armholeDeepenCm: 0 } }),
-      "moldai",
     );
     expect(params).toEqual([
       { field: "armholeDeepenCm", kind: "cm", value: 0 },
@@ -166,31 +136,14 @@ describe("buildSpecParams (#332)", () => {
   it("never surfaces the internal sleeveRefit flag", () => {
     const params = buildSpecParams(
       spec({ style: { sleeveRefit: true, neckline: "straight" } }),
-      "moldai",
     );
     expect(params.map((p) => p.field)).toEqual(["neckline"]);
-  });
-
-  it("handles a type the engine drafts with almost no style surface", () => {
-    // moldai drafts no hoodie at all -- an honest empty entry, not a crash.
-    expect(
-      buildSpecParams(
-        spec({ type: "hoodie", style: { sleeve: "long" } }),
-        "moldai",
-      ),
-    ).toEqual([]);
-    expect(
-      buildSpecParams(
-        spec({ type: "hoodie", style: { sleeve: "long" } }),
-        "freesewing",
-      ).map((p) => p.field),
-    ).toEqual(["sleeve"]);
   });
 
   it("does not mutate the spec it was given", () => {
     const s = spec({ style: { neckline: "V" } });
     const before = JSON.stringify(s);
-    buildSpecParams(s, "moldai");
+    buildSpecParams(s);
     expect(JSON.stringify(s)).toBe(before);
   });
 });

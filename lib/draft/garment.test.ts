@@ -20,7 +20,6 @@ import {
   measureSeams,
   measureSeamGraph,
 } from "./engine/facade";
-import { DEFAULT_ENGINE_ID } from "./engine/capability";
 import {
   SIZE_TABLE,
   SIZE_TABLE_MALE,
@@ -405,16 +404,15 @@ describe("draftGarment throws for a type moldai has no drafter for", () => {
       measurementOverrides: {},
       style: {},
     };
-    expect(() =>
-      draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t),
-    ).toThrow(/no drafter wired/);
+    expect(() => draftPiecesCm(spec, SIZE_TABLE.M, t)).toThrow(
+      /no drafter wired/,
+    );
   });
 });
 
 describe("draftGarment", () => {
   it("blouse generates front, back, and sleeve", () => {
     const { pieces } = draftGarment(
-      DEFAULT_ENGINE_ID,
       {
         type: "blouse",
         gender: "female",
@@ -432,7 +430,6 @@ describe("draftGarment", () => {
   });
   it("tshirt generates front/back/sleeve/collar, no dart, round neckline", () => {
     const { pieces } = draftGarment(
-      DEFAULT_ENGINE_ID,
       {
         type: "tshirt",
         gender: "male",
@@ -454,7 +451,6 @@ describe("draftGarment", () => {
   // explicit caller choice.
   it("tshirt with an explicit collar: none drafts no collar piece", () => {
     const { pieces } = draftGarment(
-      DEFAULT_ENGINE_ID,
       {
         type: "tshirt",
         gender: "male",
@@ -466,9 +462,59 @@ describe("draftGarment", () => {
     );
     expect(pieces.map((p) => p.id)).not.toContain("collar");
   });
+  it("drafts a closed-neck T-shirt with a shorter foldable rib strip and compatible seams", () => {
+    const spec: GarmentSpec = {
+      type: "tshirt",
+      gender: "female",
+      measurementOverrides: {},
+      style: {
+        neckline: "round",
+        sleeve: "short",
+        collar: "band",
+        stretch: "medium",
+        seamAllowanceCm: 1,
+      },
+    };
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
+    const rib = pieces.find((piece) => piece.id === "collar")!;
+    const sleeve = pieces.find((piece) => piece.id === "sleeve")!;
+    const neck = measureSeamGraph(spec, SIZE_TABLE.M, t);
+    const attachment = neck.find((seam) => seam.key === "collar-neckline")!;
+    expect(rib.name).toBe("pieceNames.tshirtRibNeckband");
+    expect(rib.qty).toBe(1);
+    expect(bbox(sleeve.outlineCm).h).toBeCloseTo(
+      SIZE_TABLE.M.shortSleeveLength,
+      3,
+    );
+    expect(bbox(rib.outlineCm).h).toBe(3);
+    expect(rib.internalsCm?.some(isFoldLine)).toBe(true);
+    expect(attachment.bLenCm).toBeCloseTo(attachment.aLenCm * 0.9, 0);
+    expect(attachment.easeCm).toBeLessThan(0);
+    expect(
+      neck.filter((seam) => Math.max(seam.diffCm, seam.subSegmentDiffCm) > 1),
+    ).toEqual([]);
+  });
+  it("gives a standard size M crew neck room for a 56 cm test circumference at 35% stretch", () => {
+    const spec: GarmentSpec = {
+      type: "tshirt",
+      gender: "female",
+      measurementOverrides: {},
+      style: {
+        neckline: "round",
+        sleeve: "short",
+        collar: "band",
+        stretch: "medium",
+      },
+    };
+    const attachment = measureSeamGraph(spec, SIZE_TABLE.M, t).find(
+      (seam) => seam.key === "collar-neckline",
+    )!;
+    expect(
+      Math.min(attachment.aLenCm, attachment.bLenCm) * 1.35,
+    ).toBeGreaterThanOrEqual(56);
+  });
   it("skirt generates the skirt panel plus its default waistband, and viewBox > 0 (#131)", () => {
     const { pieces, viewBox } = draftGarment(
-      DEFAULT_ENGINE_ID,
       {
         type: "skirt",
         gender: "female",
@@ -484,7 +530,6 @@ describe("draftGarment", () => {
 
   it('skirt with waistband: "none" generates only the skirt piece (#131)', () => {
     const { pieces } = draftGarment(
-      DEFAULT_ENGINE_ID,
       {
         type: "skirt",
         gender: "female",
@@ -498,7 +543,6 @@ describe("draftGarment", () => {
   });
   it("dress combines body + skirt", () => {
     const { pieces } = draftGarment(
-      DEFAULT_ENGINE_ID,
       {
         type: "dress",
         gender: "female",
@@ -514,7 +558,6 @@ describe("draftGarment", () => {
   });
   it("armholeDeepenCm makes the body armhole diverge from the sleeve cap (triggers seamCheck)", () => {
     const { armholeLenCm, sleeveArmholeCm } = draftGarment(
-      DEFAULT_ENGINE_ID,
       {
         type: "blouse",
         gender: "female",
@@ -532,7 +575,6 @@ describe("draftGarment", () => {
     // argument passed into draftSleeve (#78) — so this only holds if the
     // solver in sleeve.ts actually converges the cap to the target.
     const { armholeLenCm, sleeveArmholeCm } = draftGarment(
-      DEFAULT_ENGINE_ID,
       {
         type: "blouse",
         gender: "female",
@@ -546,7 +588,6 @@ describe("draftGarment", () => {
   });
   it("sleeveRefit remakes the cap for the adjusted armhole (seams match again)", () => {
     const { armholeLenCm, sleeveArmholeCm } = draftGarment(
-      DEFAULT_ENGINE_ID,
       {
         type: "blouse",
         gender: "female",
@@ -570,7 +611,6 @@ describe("draftGarment", () => {
   it("throws fast instead of hanging on an incomplete measurements row", () => {
     expect(() =>
       draftGarment(
-        DEFAULT_ENGINE_ID,
         {
           type: "blouse",
           gender: "female",
@@ -590,7 +630,7 @@ describe("draftGarment", () => {
 // measured from the emitted geometry (curveArcLengthCm on the actual
 // outline/curvedSpans), never from the arguments that built it.
 describe("sleeve cap ease is real, and measured from the drafted geometry", () => {
-  const CASES: [string, Parameters<typeof draftPiecesCm>[1], number][] = [
+  const CASES: [string, Parameters<typeof draftPiecesCm>[0], number][] = [
     [
       "female short woven",
       {
@@ -641,7 +681,7 @@ describe("sleeve cap ease is real, and measured from the drafted geometry", () =
   for (const [name, spec, expectedEaseCm] of CASES) {
     it(`${name}: cap arc exceeds full armhole arc by ~${expectedEaseCm} cm`, () => {
       const m = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
-      const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t);
+      const pieces = draftPiecesCm(spec, m, t);
       const front = pieces.find((p) => p.id === "body-front")!;
       const back = pieces.find((p) => p.id === "body-back")!;
       const sleeve = pieces.find((p) => p.id === "sleeve")!;
@@ -684,7 +724,6 @@ describe("sleeve cap ease is real, and measured from the drafted geometry", () =
 describe("draftPiecesCm", () => {
   it("returns pieces in cm (front/back/sleeve/collar) for tshirt", () => {
     const pcs = draftPiecesCm(
-      DEFAULT_ENGINE_ID,
       {
         type: "tshirt",
         gender: "male",
@@ -718,14 +757,13 @@ describe("measureSeams", () => {
       style: { sleeve: "short" as const, armholeDeepenCm: 3 },
     };
     const { armholeLenCm, sleeveArmholeCm } = measureSeams(
-      DEFAULT_ENGINE_ID,
       spec,
       SIZE_TABLE.M,
       t,
     );
     // The body's armhole is the deepened one; the cap is still sized from the base.
     expect(armholeLenCm!).toBeGreaterThan(sleeveArmholeCm!);
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const conflicts = seamCheck(graph);
     const armholeCap = conflicts.find((c) => c.key === "armhole-cap");
     expect(armholeCap).toBeDefined();
@@ -741,8 +779,8 @@ describe("measureSeams", () => {
       measurementOverrides: { bust: 96 },
       style: { sleeve: "short" as const, armholeDeepenCm: 2 },
     };
-    const drafted = draftGarment(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
-    expect(measureSeams(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t)).toEqual({
+    const drafted = draftGarment(spec, SIZE_TABLE.M, t);
+    expect(measureSeams(spec, SIZE_TABLE.M, t)).toEqual({
       armholeLenCm: drafted.armholeLenCm,
       sleeveArmholeCm: drafted.sleeveArmholeCm,
       garmentLengthCm: drafted.garmentLengthCm,
@@ -750,7 +788,6 @@ describe("measureSeams", () => {
   });
   it("reports no seams for a garment without an armhole", () => {
     const { armholeLenCm, sleeveArmholeCm } = measureSeams(
-      DEFAULT_ENGINE_ID,
       {
         type: "skirt",
         gender: "female",
@@ -771,7 +808,6 @@ describe("measureSeams", () => {
   // duplicated hardcoded cm figure.
   it("reports the blouse body length", () => {
     const { garmentLengthCm } = measureSeams(
-      DEFAULT_ENGINE_ID,
       { type: "blouse", gender: "female", measurementOverrides: {}, style: {} },
       SIZE_TABLE.M,
       t,
@@ -785,7 +821,6 @@ describe("measureSeams", () => {
   // hip-length formula -- see garment.ts's TSHIRT_HEM_DROP_CM.
   it("reports the tshirt body length using its own hem-drop constant, not the blouse hip-length formula", () => {
     const { garmentLengthCm } = measureSeams(
-      DEFAULT_ENGINE_ID,
       { type: "tshirt", gender: "female", measurementOverrides: {}, style: {} },
       SIZE_TABLE.M,
       t,
@@ -798,7 +833,6 @@ describe("measureSeams", () => {
   });
   it("reports a dress's bodice-to-waist length plus its skirt panel", () => {
     const { garmentLengthCm } = measureSeams(
-      DEFAULT_ENGINE_ID,
       {
         type: "dress",
         gender: "female",
@@ -815,7 +849,6 @@ describe("measureSeams", () => {
   });
   it("reports a standalone skirt's own length", () => {
     const { garmentLengthCm } = measureSeams(
-      DEFAULT_ENGINE_ID,
       { type: "skirt", gender: "female", measurementOverrides: {}, style: {} },
       SIZE_TABLE.M,
       t,
@@ -829,7 +862,6 @@ describe("measureSeams", () => {
   // length, total held fixed -- see the "riseCm lengthens..." test above).
   it("a standalone skirt's reported length grows with riseCm", () => {
     const { garmentLengthCm } = measureSeams(
-      DEFAULT_ENGINE_ID,
       {
         type: "skirt",
         gender: "female",
@@ -852,14 +884,8 @@ describe("measureSeams", () => {
       measurementOverrides: {},
       style: {},
     };
-    const { garmentLengthCm: base } = measureSeams(
-      DEFAULT_ENGINE_ID,
-      spec,
-      SIZE_TABLE.M,
-      t,
-    );
+    const { garmentLengthCm: base } = measureSeams(spec, SIZE_TABLE.M, t);
     const { garmentLengthCm: risen } = measureSeams(
-      DEFAULT_ENGINE_ID,
       { ...spec, style: { riseCm: 8 } },
       SIZE_TABLE.M,
       t,
@@ -868,7 +894,6 @@ describe("measureSeams", () => {
   });
   it("reports the trouser's own waist-to-hem length, style override included", () => {
     const { garmentLengthCm } = measureSeams(
-      DEFAULT_ENGINE_ID,
       {
         type: "trousers",
         gender: "female",
@@ -892,20 +917,8 @@ describe("measureSeams", () => {
       measurementOverrides: {},
       style: { skirt: "straight" as const, skirtLengthCm: 70 },
     };
-    const base = measureSeams(
-      DEFAULT_ENGINE_ID,
-      spec,
-      SIZE_TABLE.M,
-      t,
-      SIZE_TABLE.M,
-    );
-    const graded = measureSeams(
-      DEFAULT_ENGINE_ID,
-      spec,
-      SIZE_TABLE.GG,
-      t,
-      SIZE_TABLE.M,
-    );
+    const base = measureSeams(spec, SIZE_TABLE.M, t, SIZE_TABLE.M);
+    const graded = measureSeams(spec, SIZE_TABLE.GG, t, SIZE_TABLE.M);
     expect(graded.garmentLengthCm).not.toBeCloseTo(base.garmentLengthCm!, 1);
     expect(graded.garmentLengthCm! / base.garmentLengthCm!).toBeCloseTo(
       SIZE_TABLE.GG.skirtLength / SIZE_TABLE.M.skirtLength,
@@ -923,20 +936,8 @@ describe("measureSeams", () => {
       measurementOverrides: {},
       style: { trouserLengthCm: 95 },
     };
-    const base = measureSeams(
-      DEFAULT_ENGINE_ID,
-      spec,
-      SIZE_TABLE.M,
-      t,
-      SIZE_TABLE.M,
-    );
-    const graded = measureSeams(
-      DEFAULT_ENGINE_ID,
-      spec,
-      SIZE_TABLE.GG,
-      t,
-      SIZE_TABLE.M,
-    );
+    const base = measureSeams(spec, SIZE_TABLE.M, t, SIZE_TABLE.M);
+    const graded = measureSeams(spec, SIZE_TABLE.GG, t, SIZE_TABLE.M);
     expect(graded.garmentLengthCm).not.toBeCloseTo(base.garmentLengthCm!, 1);
     expect(graded.garmentLengthCm! / base.garmentLengthCm!).toBeCloseTo(
       SIZE_TABLE.GG.waistToFloor / SIZE_TABLE.M.waistToFloor,
@@ -955,20 +956,8 @@ describe("measureSeams", () => {
       measurementOverrides: {},
       style: {},
     };
-    const base = measureSeams(
-      DEFAULT_ENGINE_ID,
-      spec,
-      SIZE_TABLE.M,
-      t,
-      SIZE_TABLE.M,
-    );
-    const graded = measureSeams(
-      DEFAULT_ENGINE_ID,
-      spec,
-      SIZE_TABLE.GG,
-      t,
-      SIZE_TABLE.M,
-    );
+    const base = measureSeams(spec, SIZE_TABLE.M, t, SIZE_TABLE.M);
+    const graded = measureSeams(spec, SIZE_TABLE.GG, t, SIZE_TABLE.M);
     expect(base.garmentLengthCm).toBeCloseTo(
       TROUSER_DEFAULT_LENGTH_CM.female,
       5,
@@ -994,24 +983,15 @@ describe("draftGradedOverlays", () => {
   };
 
   it("returns no overlays when no size is applied", () => {
-    const { pieces } = draftGarment(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const { pieces } = draftGarment(spec, SIZE_TABLE.M, t);
     expect(
-      draftGradedOverlays(
-        DEFAULT_ENGINE_ID,
-        spec,
-        pieces,
-        SIZE_TABLE.M,
-        SIZE_TABLE,
-        [],
-        t,
-      ),
+      draftGradedOverlays(spec, pieces, SIZE_TABLE.M, SIZE_TABLE, [], t),
     ).toEqual([]);
   });
 
   it("returns one overlay per piece per applied size, keyed to the base piece's own id", () => {
-    const { pieces } = draftGarment(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const { pieces } = draftGarment(spec, SIZE_TABLE.M, t);
     const overlays = draftGradedOverlays(
-      DEFAULT_ENGINE_ID,
       spec,
       pieces,
       SIZE_TABLE.M,
@@ -1027,9 +1007,8 @@ describe("draftGradedOverlays", () => {
   });
 
   it("produces a distinct outline from the base piece (G is a real size larger than M)", () => {
-    const { pieces } = draftGarment(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const { pieces } = draftGarment(spec, SIZE_TABLE.M, t);
     const [overlay] = draftGradedOverlays(
-      DEFAULT_ENGINE_ID,
       spec,
       pieces,
       SIZE_TABLE.M,
@@ -1048,10 +1027,9 @@ describe("draftGradedOverlays", () => {
     // transform down: same measurements -> byte-identical outline (the
     // computed dx/dy exactly recovers what autoLayout originally placed this
     // piece at); different measurements (G, above) -> a different outline.
-    const { pieces } = draftGarment(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const { pieces } = draftGarment(spec, SIZE_TABLE.M, t);
     const front = pieces.find((p) => p.id === "body-front")!;
     const overlays = draftGradedOverlays(
-      DEFAULT_ENGINE_ID,
       spec,
       pieces,
       SIZE_TABLE.M,
@@ -1064,10 +1042,9 @@ describe("draftGradedOverlays", () => {
   });
 
   it("silently skips a size missing from the sizeTable rather than throwing", () => {
-    const { pieces } = draftGarment(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const { pieces } = draftGarment(spec, SIZE_TABLE.M, t);
     expect(
       draftGradedOverlays(
-        DEFAULT_ENGINE_ID,
         spec,
         pieces,
         SIZE_TABLE.M,
@@ -1092,15 +1069,8 @@ describe("draftGradedOverlays", () => {
       measurementOverrides: {},
       style: { skirt: "straight" as const, skirtLengthCm: 70 },
     };
-    const [basePiece] = draftPiecesCm(
-      DEFAULT_ENGINE_ID,
-      skirtSpec,
-      SIZE_TABLE.M,
-      t,
-      SIZE_TABLE.M,
-    );
+    const [basePiece] = draftPiecesCm(skirtSpec, SIZE_TABLE.M, t, SIZE_TABLE.M);
     const [gradedPiece] = draftPiecesCm(
-      DEFAULT_ENGINE_ID,
       skirtSpec,
       SIZE_TABLE.GG,
       t,
@@ -1133,15 +1103,8 @@ describe("draftGradedOverlays", () => {
       measurementOverrides: { skirtLength: 65 },
       style: { skirt: "straight" as const, skirtLengthCm: 70 },
     };
-    const [basePiece] = draftPiecesCm(
-      DEFAULT_ENGINE_ID,
-      skirtSpec,
-      SIZE_TABLE.M,
-      t,
-      SIZE_TABLE.M,
-    );
+    const [basePiece] = draftPiecesCm(skirtSpec, SIZE_TABLE.M, t, SIZE_TABLE.M);
     const [gradedPiece] = draftPiecesCm(
-      DEFAULT_ENGINE_ID,
       skirtSpec,
       SIZE_TABLE.GG,
       t,
@@ -1329,7 +1292,7 @@ describe("drafted decorations stay inside their own piece", () => {
   for (const [name, spec] of DECORATION_CASES) {
     it(`${name}: grainline and dart never leave the outline`, () => {
       const m = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
-      assertDecorationsContained(draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t));
+      assertDecorationsContained(draftPiecesCm(spec, m, t));
     });
   }
 });
@@ -1406,8 +1369,8 @@ describe("#132: drafting with no extended measurement keys is byte-identical to 
         shoulderSlope: male ? 4.5 : 4.0,
       };
 
-      const a = draftPiecesCm(DEFAULT_ENGINE_ID, spec, withoutExtended, t);
-      const b = draftPiecesCm(DEFAULT_ENGINE_ID, spec, withFormula, t);
+      const a = draftPiecesCm(spec, withoutExtended, t);
+      const b = draftPiecesCm(spec, withFormula, t);
       expect(roundNumbersDeep(b)).toEqual(roundNumbersDeep(a));
     });
   }
@@ -1468,7 +1431,7 @@ describe("#132: a chart carrying a plausible value for every extended key drafts
       it(`${personaName} / ${name}`, () => {
         const base = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
         const m: Measurements = { ...base, ...persona };
-        const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t);
+        const pieces = draftPiecesCm(spec, m, t);
         assertPositiveGeometry(pieces);
         assertDecorationsContained(pieces);
       });
@@ -1488,13 +1451,11 @@ describe("#132: a chart carrying a plausible value for every extended key drafts
     // backWidth), so it wouldn't show this difference at all.
     const spec = DECORATION_CASES[0][1];
     const petite = draftPiecesCm(
-      DEFAULT_ENGINE_ID,
       spec,
       { ...SIZE_TABLE.M, ...PERSONAS[0][1] },
       t,
     );
     const fuller = draftPiecesCm(
-      DEFAULT_ENGINE_ID,
       spec,
       { ...SIZE_TABLE.M, ...PERSONAS[1][1] },
       t,
@@ -1549,9 +1510,7 @@ describe("drafted decorations stay inside their own piece, at the measurement ra
       it(`${name} @ ${cornerName}: grainline and dart never leave the outline`, () => {
         const base = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
         const m = { ...base, ...corner };
-        assertDecorationsContained(
-          draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t),
-        );
+        assertDecorationsContained(draftPiecesCm(spec, m, t));
       });
     }
   }
@@ -1573,7 +1532,7 @@ describe("drafted decorations stay inside their own piece, at the measurement ra
         darts: true,
       },
     };
-    assertDecorationsContained(draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t));
+    assertDecorationsContained(draftPiecesCm(spec, m, t));
   });
 });
 
@@ -1649,7 +1608,7 @@ describe("#124: sleeve pitch notches match the body's, generated from the same c
     if (!spec.style.sleeve || spec.style.sleeve === "none") continue;
     it(`${name}: sleeve's single/double pitch notches land the same distance from the underarm as front's/back's own`, () => {
       const m = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
-      const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t);
+      const pieces = draftPiecesCm(spec, m, t);
       const sleeve = pieces.find((p) => p.id === "sleeve")!;
       const front = pieces.find((p) => p.id === "body-front")!;
       const back = pieces.find((p) => p.id === "body-back")!;
@@ -1677,13 +1636,13 @@ describe("#124: sleeve pitch notches match the body's, generated from the same c
   }
 
   it("still matches when armholeDeepenCm creates a seam conflict (unrefit) -- the sleeve's cap and pitch notches both stay keyed to the BASE armhole", () => {
-    const spec: Parameters<typeof draftPiecesCm>[1] = {
+    const spec: Parameters<typeof draftPiecesCm>[0] = {
       type: "blouse",
       gender: "female",
       measurementOverrides: {},
       style: { sleeve: "short", armholeDeepenCm: 3 },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const sleeve = pieces.find((p) => p.id === "sleeve")!;
     // The sleeve's own pitch-notch distance only ever needs to be internally
     // consistent with whichever armhole its cap was actually sized against
@@ -1695,13 +1654,13 @@ describe("#124: sleeve pitch notches match the body's, generated from the same c
   });
 
   it("matches again once sleeveRefit remakes the cap for the adjusted armhole", () => {
-    const spec: Parameters<typeof draftPiecesCm>[1] = {
+    const spec: Parameters<typeof draftPiecesCm>[0] = {
       type: "blouse",
       gender: "female",
       measurementOverrides: {},
       style: { sleeve: "short", armholeDeepenCm: 3, sleeveRefit: true },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const sleeve = pieces.find((p) => p.id === "sleeve")!;
     const front = pieces.find((p) => p.id === "body-front")!;
     const [slSingle] = sleeve.notches!;
@@ -1717,7 +1676,7 @@ describe("fold edge is additive metadata, not a geometry change (#126)", () => {
   for (const [name, spec] of DECORATION_CASES) {
     it(`${name}: every piece's foldEdge endpoints change no rendered coordinate`, () => {
       const m = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
-      const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t);
+      const pieces = draftPiecesCm(spec, m, t);
       const withFold = pieces.filter((p) => p.foldEdge);
       // #128: trousers legitimately drafts NO on-fold piece -- a straight
       // trouser leg panel is not symmetric about any centre line the way a
@@ -1744,9 +1703,7 @@ describe("fold edge is additive metadata, not a geometry change (#126)", () => {
   it("at least one DECORATION_CASES entry drafts an on-fold piece", () => {
     const anyFold = DECORATION_CASES.some(([, spec]) => {
       const m = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
-      return draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t).some(
-        (p) => p.foldEdge,
-      );
+      return draftPiecesCm(spec, m, t).some((p) => p.foldEdge);
     });
     expect(anyFold).toBe(true);
   });
@@ -1756,7 +1713,7 @@ describe("drafted outlines have no retraced edge (#79)", () => {
   for (const [name, spec] of DECORATION_CASES) {
     it(`${name}: no three consecutive same-y vertices reverse direction`, () => {
       const m = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
-      for (const piece of draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t)) {
+      for (const piece of draftPiecesCm(spec, m, t)) {
         expect(
           hasRetracedEdge(piece.outlineCm as [number, number][]),
           `${piece.id} outline retraces an edge`,
@@ -1766,13 +1723,13 @@ describe("drafted outlines have no retraced edge (#79)", () => {
   }
 
   it("#335: a dress bodice's hem PRESENTS the skirt panel's own waist width -- its CUT edge is wider, by the dart it folds away", () => {
-    const spec: Parameters<typeof draftPiecesCm>[1] = {
+    const spec: Parameters<typeof draftPiecesCm>[0] = {
       type: "dress",
       gender: "female",
       measurementOverrides: {},
       style: { sleeve: "short", darts: true, skirt: "straight" },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const front = pieces.find((p) => p.id === "body-front")!;
     const skirt = pieces.find((p) => p.id === "skirt")!;
 
@@ -1821,7 +1778,7 @@ describe("seam graph (#134)", () => {
   it("reports zero divergences for every DECORATION_CASES entry", () => {
     for (const [name, spec] of DECORATION_CASES) {
       const base = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
-      const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, base, t);
+      const graph = measureSeamGraph(spec, base, t);
       const conflicts = seamCheck(graph);
       expect(conflicts, `${name}: ${JSON.stringify(conflicts)}`).toEqual([]);
     }
@@ -1832,9 +1789,7 @@ describe("seam graph (#134)", () => {
       for (const [cornerName, corner] of MEASUREMENT_CORNERS) {
         const base = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
         const m = { ...base, ...corner };
-        const conflicts = seamCheck(
-          measureSeamGraph(DEFAULT_ENGINE_ID, spec, m, t),
-        );
+        const conflicts = seamCheck(measureSeamGraph(spec, m, t));
         expect(
           conflicts,
           `${name} @ ${cornerName}: ${JSON.stringify(conflicts)}`,
@@ -1856,9 +1811,7 @@ describe("seam graph (#134)", () => {
     for (const [name, spec] of DECORATION_CASES) {
       const table = spec.gender === "male" ? SIZE_TABLE_MALE : SIZE_TABLE;
       for (const size of sizes) {
-        const conflicts = seamCheck(
-          measureSeamGraph(DEFAULT_ENGINE_ID, spec, table[size], t),
-        );
+        const conflicts = seamCheck(measureSeamGraph(spec, table[size], t));
         expect(
           conflicts,
           `${name} @ ${size}: ${JSON.stringify(conflicts)}`,
@@ -1874,9 +1827,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { sleeve: "short" as const, armholeDeepenCm: 3 },
     };
-    const conflicts = seamCheck(
-      measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t),
-    );
+    const conflicts = seamCheck(measureSeamGraph(spec, SIZE_TABLE.M, t));
     expect(conflicts).toHaveLength(1);
     expect(conflicts[0].key).toBe("armhole-cap");
     expect(conflicts[0].fixable).toBe(true);
@@ -1894,9 +1845,7 @@ describe("seam graph (#134)", () => {
         sleeveRefit: true,
       },
     };
-    const conflicts = seamCheck(
-      measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t),
-    );
+    const conflicts = seamCheck(measureSeamGraph(spec, SIZE_TABLE.M, t));
     expect(conflicts).toEqual([]);
   });
 
@@ -1913,7 +1862,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: { backWidth: 30 },
       style: { sleeve: "short" },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const armholeCap = graph.find((m) => m.key === "armhole-cap")!;
     expect(armholeCap.diffCm).toBeLessThanOrEqual(1);
     expect(armholeCap.subSegmentDiffCm).toBeGreaterThan(1);
@@ -1940,7 +1889,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: { backWidth: 28 },
       style: { sleeve: "short", armholeDeepenCm: 2 },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const armholeCap = graph.find((m) => m.key === "armhole-cap")!;
     expect(armholeCap.diffCm).toBeGreaterThan(1);
     expect(armholeCap.subSegmentDiffCm).toBeGreaterThan(1);
@@ -1957,7 +1906,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { sleeve: "short" },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const armholeCap = graph.find((m) => m.key === "armhole-cap")!;
     expect(armholeCap.subSegmentDiffCm).toBe(0);
   });
@@ -2009,7 +1958,7 @@ describe("seam graph (#134)", () => {
         measurementOverrides: {},
         style: { sleeve: "none" as const, darts: true, skirt },
       };
-      const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+      const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
       const joins = graph.filter((m) => m.key.startsWith("waist-join"));
       expect(joins, skirt).toHaveLength(2);
       for (const j of joins) {
@@ -2048,7 +1997,7 @@ describe("seam graph (#134)", () => {
         skirt: "straight" as const,
       },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const front = graph.find((m) => m.key === "waist-join-front")!;
     expect(front.aLenCm).not.toBeCloseTo(front.bLenCm, 1);
     expect(front.aLenCm).toBeGreaterThan(front.bLenCm);
@@ -2060,13 +2009,13 @@ describe("seam graph (#134)", () => {
   // anchors the #177/#185/#335 sweep above to something other than its own
   // gatherRatio arithmetic.
   it("#335: the dress bodice hem's presented (not cut) width equals the body's own waist measurement", () => {
-    const spec: Parameters<typeof draftPiecesCm>[1] = {
+    const spec: Parameters<typeof draftPiecesCm>[0] = {
       type: "dress",
       gender: "female",
       measurementOverrides: {},
       style: { sleeve: "none", darts: true, skirt: "straight" },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const front = pieces.find((p) => p.id === "body-front")!;
     const presentedCm = presentedEdgeLenCm(front, front.seamEdges!.hem);
     expect(presentedCm).toBeCloseTo(SIZE_TABLE.M.waist / 2, 1);
@@ -2086,7 +2035,7 @@ describe("seam graph (#134)", () => {
         skirt: "straight" as const,
       },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     for (const key of ["waist-join-front", "waist-join-back"]) {
       const j = graph.find((m) => m.key === key)!;
       expect(j.gatherRatio, key).toBe(1);
@@ -2111,7 +2060,7 @@ describe("seam graph (#134)", () => {
         skirt: "half-circle" as const,
       },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const front = graph.find((m) => m.key === "waist-join-front")!;
     const back = graph.find((m) => m.key === "waist-join-back")!;
     expect(front.bLenCm + back.bLenCm).toBeCloseTo(SIZE_TABLE.M.waist, 1);
@@ -2124,7 +2073,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { sleeve: "short" as const },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const keys = graph.map((m) => m.key).sort();
     expect(keys).toEqual(
       ["armhole-cap", "shoulder", "side", "sleeve-underarm"].sort(),
@@ -2153,7 +2102,7 @@ describe("seam graph (#134)", () => {
         collar: "convertible" as const,
       },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const pair = graph.find((m) => m.key === "collar-neckline");
     expect(pair).toBeDefined();
     expect(pair!.fixable).toBe(false);
@@ -2176,7 +2125,7 @@ describe("seam graph (#134)", () => {
         collar: "convertible" as const,
       },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const pair = graph.find((m) => m.key === "collar-neckline");
     expect(pair).toBeDefined();
     expect(pair!.fixable).toBe(false);
@@ -2199,7 +2148,7 @@ describe("seam graph (#134)", () => {
         collar: "band" as const,
       },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const pair = graph.find((m) => m.key === "collar-neckline");
     expect(pair).toBeDefined();
     expect(pair!.fixable).toBe(false);
@@ -2220,13 +2169,11 @@ describe("seam graph (#134)", () => {
       style: { neckline: "round" as const, sleeve: "none" as const },
     };
     const convertibleArc = measureSeamGraph(
-      DEFAULT_ENGINE_ID,
       { ...base, style: { ...base.style, collar: "convertible" as const } },
       SIZE_TABLE.M,
       t,
     ).find((m) => m.key === "collar-neckline")!.aLenCm;
     const bandArc = measureSeamGraph(
-      DEFAULT_ENGINE_ID,
       { ...base, style: { ...base.style, collar: "band" as const } },
       SIZE_TABLE.M,
       t,
@@ -2244,7 +2191,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { neckline: "round" as const, collar: "band" as const },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const collar = pieces.find((p) => p.id === "collar")!;
     expect(collar).toBeDefined();
     expect(collar.curvedSpans ?? []).toHaveLength(0);
@@ -2260,7 +2207,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { neckline: "round" as const, collar: "band" as const },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const collar = pieces.find((p) => p.id === "collar")!;
     const ys = collar.outlineCm.map(([, y]) => y);
     expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(5, 5);
@@ -2277,7 +2224,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { neckline: "round" as const, collar: "shirt" as const },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const ids = pieces.map((p) => p.id);
     expect(ids).toContain("collar-stand");
     expect(ids).toContain("collar-fall");
@@ -2291,7 +2238,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { neckline: "round" as const, collar: "shirt" as const },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const pair = graph.find((m) => m.key === "collar-neckline");
     expect(pair).toBeDefined();
     expect(pair!.fixable).toBe(false);
@@ -2311,7 +2258,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { neckline: "round" as const, collar: "shirt" as const },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const pair = graph.find((m) => m.key === "collar-stand-fall");
     expect(pair).toBeDefined();
     expect(pair!.fixable).toBe(false);
@@ -2328,7 +2275,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { neckline: "round" as const, collar: "shirt" as const },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const stand = pieces.find((p) => p.id === "collar-stand")!;
     expect(stand).toBeDefined();
     expect(stand.curvedSpans ?? []).not.toHaveLength(0);
@@ -2358,14 +2305,10 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { neckline: "round" as const, collar: "shirt" as const },
     };
-    const femalePair = measureSeamGraph(
-      DEFAULT_ENGINE_ID,
-      spec,
-      SIZE_TABLE.M,
-      t,
-    ).find((m) => m.key === "collar-neckline")!;
+    const femalePair = measureSeamGraph(spec, SIZE_TABLE.M, t).find(
+      (m) => m.key === "collar-neckline",
+    )!;
     const malePair = measureSeamGraph(
-      DEFAULT_ENGINE_ID,
       { ...spec, gender: "male" as const },
       SIZE_TABLE_MALE.M,
       t,
@@ -2391,7 +2334,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { sleeve: "long" as const, cuff: "straight" as const },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const pair = graph.find((m) => m.key === "cuff-hem");
     expect(pair).toBeDefined();
     expect(pair!.fixable).toBe(false);
@@ -2408,13 +2351,13 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { sleeve: "long" as const, cuff: "straight" as const },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const placket = pieces.find((p) => p.id === "placket")!;
     expect(placket).toBeDefined();
     expect(placket.seamEdges?.overlapEdge).toBeDefined();
     expect(placket.seamEdges?.underlapEdge).toBeDefined();
 
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const pair = graph.find((m) => m.key === "sleeve-placket");
     expect(pair).toBeDefined();
     expect(pair!.fixable).toBe(false);
@@ -2437,9 +2380,9 @@ describe("seam graph (#134)", () => {
         measurementOverrides: {},
         style,
       };
-      const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+      const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
       expect(pieces.map((p) => p.id)).not.toContain("placket");
-      const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+      const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
       expect(graph.map((m) => m.key)).not.toContain("sleeve-placket");
     }
   });
@@ -2451,7 +2394,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { frontClosure: "buttonStand" as const },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const pair = graph.find((m) => m.key === "button-stand-center-front");
     expect(pair).toBeDefined();
     expect(pair!.fixable).toBe(false);
@@ -2469,7 +2412,7 @@ describe("seam graph (#134)", () => {
     // file; draftPiecesCm is the exported wrapper the existing "no cuff is
     // drafted for a short sleeve..." test above already uses for the
     // identical shape of assertion.
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     expect(pieces.map((p) => p.id)).not.toContain("button-stand");
   });
 
@@ -2591,7 +2534,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { frontClosure: "buttonStand" as const },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const stand = pieces.find((p) => p.id === "button-stand")!;
     expect(stand).toBeDefined();
     expect(stand.internalLoopsCm?.length ?? 0).toBeGreaterThanOrEqual(2);
@@ -2626,7 +2569,7 @@ describe("seam graph (#134)", () => {
         frontClosure: "buttonStand" as const,
       },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const pair = graph.find((m) => m.key === "collar-neckline");
     expect(pair).toBeDefined();
     expect(pair!.diffCm).toBeLessThan(0.3);
@@ -2639,7 +2582,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { sleeve: "short" as const, cuff: "straight" as const },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     expect(pieces.map((p) => p.id)).not.toContain("cuff");
     expect(pieces.map((p) => p.id)).not.toContain("placket");
   });
@@ -2657,7 +2600,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { sleeve: "long" as const, cuff: "straight" as const },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const placket = pieces.find((p) => p.id === "placket");
     expect(placket).toBeDefined();
 
@@ -2705,7 +2648,7 @@ describe("seam graph (#134)", () => {
         measurementOverrides: {},
         style: { skirt: silhouette },
       };
-      const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+      const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
       const pair = graph.find((m) => m.key === "waistband-waist");
       expect(pair, silhouette).toBeDefined();
       expect(pair!.fixable, silhouette).toBe(false);
@@ -2723,7 +2666,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { skirt: "straight" as const },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const skirtPiece = pieces.find((p) => p.id === "skirt")!;
     const waistband = pieces.find((p) => p.id === "waistband")!;
     const nettedWaistCm =
@@ -2750,7 +2693,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { skirt: "half-circle" as const },
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const skirtPiece = pieces.find((p) => p.id === "skirt")!;
     const waistband = pieces.find((p) => p.id === "waistband")!;
     expect(skirtPiece.qty).toBe(1);
@@ -2773,7 +2716,7 @@ describe("seam graph (#134)", () => {
         measurementOverrides: {},
         style: { skirt: "straight" as const, pleats },
       };
-      const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+      const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
       const skirtPiece = pieces.find((p) => p.id === "skirt")!;
       const waistband = pieces.find((p) => p.id === "waistband")!;
       const rawWaistCm =
@@ -2823,18 +2766,8 @@ describe("seam graph (#134)", () => {
         ...plainSpec,
         style: { ...plainSpec.style, pleats },
       };
-      const plainGraph = measureSeamGraph(
-        DEFAULT_ENGINE_ID,
-        plainSpec,
-        SIZE_TABLE.M,
-        t,
-      );
-      const pleatedGraph = measureSeamGraph(
-        DEFAULT_ENGINE_ID,
-        pleatedSpec,
-        SIZE_TABLE.M,
-        t,
-      );
+      const plainGraph = measureSeamGraph(plainSpec, SIZE_TABLE.M, t);
+      const pleatedGraph = measureSeamGraph(pleatedSpec, SIZE_TABLE.M, t);
       const plainPair = plainGraph.find((m) => m.key === "waistband-waist")!;
       const pleatedPair = pleatedGraph.find(
         (m) => m.key === "waistband-waist",
@@ -2865,12 +2798,7 @@ describe("seam graph (#134)", () => {
           measurementOverrides: {},
           style: { skirt: silhouette, riseCm },
         };
-        const graph = measureSeamGraph(
-          DEFAULT_ENGINE_ID,
-          spec,
-          SIZE_TABLE.M,
-          t,
-        );
+        const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
         const pair = graph.find((m) => m.key === "waistband-waist");
         expect(pair, `${silhouette}/${riseCm}`).toBeDefined();
         expect(pair!.diffCm, `${silhouette}/${riseCm}`).toBeLessThan(0.3);
@@ -2885,9 +2813,9 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { sleeve: "none" as const, darts: true, skirt: "a-line" as const },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     expect(graph.find((m) => m.key === "waistband-waist")).toBeUndefined();
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     expect(pieces.map((p) => p.id)).not.toContain("waistband");
   });
 
@@ -2904,7 +2832,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: {},
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const keys = graph.map((m) => m.key).sort();
     expect(keys).toEqual(
       [
@@ -2935,7 +2863,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: {},
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const tf = pieces.find((p) => p.id === "trouser-front")!;
     const tb = pieces.find((p) => p.id === "trouser-back")!;
     const waistband = pieces.find((p) => p.id === "waistband")!;
@@ -2964,7 +2892,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: {},
     };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     const waistband = pieces.find((p) => p.id === "waistband")!;
     const bandLenCm = curveArcLengthCm(
       waistband.outlineCm,
@@ -2984,7 +2912,7 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: {},
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     const pair = graph.find((m) => m.key === "trouser-waistband-waist")!;
     expect(pair.diffCm).toBeLessThan(0.3);
     expect(pair.gatherRatio).toBeLessThan(1);
@@ -3001,11 +2929,11 @@ describe("seam graph (#134)", () => {
       measurementOverrides: {},
       style: { waistband: "none" as const },
     };
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(spec, SIZE_TABLE.M, t);
     expect(
       graph.find((m) => m.key === "trouser-waistband-waist"),
     ).toBeUndefined();
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, SIZE_TABLE.M, t);
+    const pieces = draftPiecesCm(spec, SIZE_TABLE.M, t);
     expect(pieces.map((p) => p.id)).not.toContain("waistband");
   });
 
@@ -3025,34 +2953,23 @@ describe("seam graph (#134)", () => {
       style: {},
     };
     const risen = { ...base, style: { riseCm: 8 } };
-    const basePieces = draftPiecesCm(DEFAULT_ENGINE_ID, base, SIZE_TABLE.M, t);
-    const risenPieces = draftPiecesCm(
-      DEFAULT_ENGINE_ID,
-      risen,
-      SIZE_TABLE.M,
-      t,
-    );
+    const basePieces = draftPiecesCm(base, SIZE_TABLE.M, t);
+    const risenPieces = draftPiecesCm(risen, SIZE_TABLE.M, t);
     const front = basePieces.find((p) => p.id === "trouser-front")!;
     const frontRisen = risenPieces.find((p) => p.id === "trouser-front")!;
     const riseArcCm = (p: typeof front) =>
       curveArcLengthCm(p.outlineCm, p.curvedSpans ?? [], ...p.seamEdges!.rise);
     expect(riseArcCm(frontRisen)).toBeGreaterThan(riseArcCm(front));
 
-    const { garmentLengthCm } = measureSeams(
-      DEFAULT_ENGINE_ID,
-      risen,
-      SIZE_TABLE.M,
-      t,
-    );
+    const { garmentLengthCm } = measureSeams(risen, SIZE_TABLE.M, t);
     const { garmentLengthCm: baseLengthCm } = measureSeams(
-      DEFAULT_ENGINE_ID,
       base,
       SIZE_TABLE.M,
       t,
     );
     expect(garmentLengthCm).toBeCloseTo(baseLengthCm!, 5);
 
-    const graph = measureSeamGraph(DEFAULT_ENGINE_ID, risen, SIZE_TABLE.M, t);
+    const graph = measureSeamGraph(risen, SIZE_TABLE.M, t);
     const waistbandPair = graph.find(
       (m) => m.key === "trouser-waistband-waist",
     );
@@ -3113,11 +3030,9 @@ describe("seam graph (#134)", () => {
           style: {},
         };
         const m: Measurements = { ...SIZE_TABLE.M, ...corner };
-        const conflicts = seamCheck(
-          measureSeamGraph(DEFAULT_ENGINE_ID, spec, m, t),
-        );
+        const conflicts = seamCheck(measureSeamGraph(spec, m, t));
         expect(conflicts, JSON.stringify(conflicts)).toEqual([]);
-        const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t);
+        const pieces = draftPiecesCm(spec, m, t);
         assertPositiveGeometry(pieces);
         assertDecorationsContained(pieces);
       });
@@ -3139,7 +3054,7 @@ describe("seam graph (#134)", () => {
           style: {},
         };
         const m: Measurements = { ...SIZE_TABLE.M, ...corner };
-        const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t);
+        const pieces = draftPiecesCm(spec, m, t);
         const tf = pieces.find((p) => p.id === "trouser-front")!;
         const tb = pieces.find((p) => p.id === "trouser-back")!;
         const waistband = pieces.find((p) => p.id === "waistband")!;
@@ -3185,11 +3100,9 @@ describe("seam graph (#134)", () => {
       hip: MEASUREMENT_RANGES.hip.max,
       rise: undefined,
     };
-    const conflicts = seamCheck(
-      measureSeamGraph(DEFAULT_ENGINE_ID, spec, m, t),
-    );
+    const conflicts = seamCheck(measureSeamGraph(spec, m, t));
     expect(conflicts, JSON.stringify(conflicts)).toEqual([]);
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t);
+    const pieces = draftPiecesCm(spec, m, t);
     assertPositiveGeometry(pieces);
     assertDecorationsContained(pieces);
   });
@@ -3208,7 +3121,7 @@ describe("seam graph (#134)", () => {
       style: { riseCm: STYLE_LIMITS.riseCm.min },
     };
     const m: Measurements = { ...SIZE_TABLE.M, rise: 20 };
-    const pieces = draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t);
+    const pieces = draftPiecesCm(spec, m, t);
     const front = pieces.find((p) => p.id === "trouser-front")!;
     // #263: read the rise edge the way every production consumer already
     // does (lib/proof3d/mesh.ts's edgeDeepYCm) -- the DEEPER of its two
@@ -3264,9 +3177,7 @@ describe("drafted decorations stay inside their own piece, with a real bust-apex
       it(`${name} @ ${cornerName}: grainline, dart and notches never leave the outline`, () => {
         const base = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
         const m = { ...base, ...corner };
-        assertDecorationsContained(
-          draftPiecesCm(DEFAULT_ENGINE_ID, spec, m, t),
-        );
+        assertDecorationsContained(draftPiecesCm(spec, m, t));
       });
     }
   }
@@ -3278,9 +3189,7 @@ describe("seam graph (#134), with a real bust-apex delta (bust-dart-shaping)", (
       for (const [cornerName, corner] of BUST_APEX_CORNERS) {
         const base = spec.gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
         const m = { ...base, ...corner };
-        const conflicts = seamCheck(
-          measureSeamGraph(DEFAULT_ENGINE_ID, spec, m, t),
-        );
+        const conflicts = seamCheck(measureSeamGraph(spec, m, t));
         expect(
           conflicts,
           `${name} @ ${cornerName}: ${JSON.stringify(conflicts)}`,
@@ -3335,13 +3244,8 @@ describe("seam graph (#134), with a real bust-apex delta (bust-dart-shaping)", (
     };
     const base = SIZE_TABLE.M;
 
-    const graphNoDelta = measureSeamGraph(DEFAULT_ENGINE_ID, spec, base, t);
-    const graphWithDelta = measureSeamGraph(
-      DEFAULT_ENGINE_ID,
-      specWithDelta,
-      base,
-      t,
-    );
+    const graphNoDelta = measureSeamGraph(spec, base, t);
+    const graphWithDelta = measureSeamGraph(specWithDelta, base, t);
     expect(graphWithDelta.length).toBe(graphNoDelta.length);
     expect(graphWithDelta.map((m) => m.key).sort()).toEqual(
       graphNoDelta.map((m) => m.key).sort(),

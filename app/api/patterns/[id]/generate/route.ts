@@ -1,3 +1,5 @@
+import { editCad } from "@/lib/cad/assistant";
+import { documentSchema, projectCad } from "@/lib/cad/document";
 import { NextResponse } from "next/server";
 import { parseBody, hasNulByte } from "@/lib/api/body";
 import { GenerateBodySchema } from "@/lib/schemas/pattern";
@@ -22,12 +24,10 @@ import {
 import { diffSpec } from "@/lib/draft/specDiff";
 import { debitWallet, refundWallet } from "@/lib/billing/wallet";
 import {
-  engineFor,
-  isEngineId,
+  MOLDAI_CAPABILITY,
   checkEngineSupport,
   type EngineGap,
 } from "@/lib/draft/engine/capability";
-import { getEngine } from "@/lib/draft/engine/registry";
 import type { SpecAdjustment } from "@/lib/draft/specAdjustments";
 import type { LedgerEntry } from "@/lib/billing/wallet";
 import { composeEditorState } from "@/lib/api/compose";
@@ -149,22 +149,10 @@ export async function POST(request: Request, { params }: Ctx) {
     typeof body.sizeChartId === "string" && body.sizeChartId
       ? body.sizeChartId
       : null;
-  // #269 Fase 5: the engine the new-pattern form's own Select chose. Read
-  // tolerantly when absent (undefined resolves through engineFor to the
-  // account's default engine, same as every other engineFor call site), but
-  // a PRESENT, unrecognized value is refused before any lock/debit -- the
-  // same discipline formSpec above already follows, rather than silently
-  // falling back to the default and drafting an engine the caller never
-  // asked for. Only actually applied inside the transaction below, and only
-  // on this pattern's first-ever draft: state.pattern.engine, once frozen,
-  // never changes again (seedPatternSizeSnapshot's own contract) -- a value
-  // sent on a later regenerate request is simply not read, the same
-  // "unreachable from the real UI" shape sizeChartId's own isFirstDraft gate
-  // already has.
-  if (body.engine !== undefined && !isEngineId(body.engine)) {
+  // Accept older clients that explicitly sent Moldai.
+  if (body.engine !== undefined && body.engine !== "moldai") {
     return apiError("invalid_engine", 400);
   }
-  const requestedEngine = isEngineId(body.engine) ? body.engine : undefined;
   // The drafted gender comes from the chosen chart, never from a client
   // field: one source of truth, and it makes the chart/gender mismatch that
   // pickSizeChartForGeneration's substitution path exists to report
@@ -277,6 +265,19 @@ export async function POST(request: Request, { params }: Ctx) {
           };
         }
 
+        if (
+          body.cadRevision !== undefined &&
+          body.cadRevision !== (state.cad?.revision ?? 0)
+        ) {
+          return {
+            result: NextResponse.json(
+              { error: "cad_revision_conflict" },
+              { status: 409 },
+            ),
+            entries: [],
+            dirty: false,
+          };
+        }
         const userMessageId = `msg-${Date.now()}-u`;
         addMessage(state, {
           id: userMessageId,
@@ -300,22 +301,8 @@ export async function POST(request: Request, { params }: Ctx) {
         // now debit at all -- no ledger rows are written for ask/decline.
         const entries: LedgerEntry[] = [];
 
-        // #16: pieces.length === 0 right here is "this is the pattern's
-        // first-ever draft" -- computed before the AI call (not just before
-        // applyGarmentSpec further down) because proposeGarment's own
-        // engineFor(state.pattern.engine) read (lib/ai/index.ts) has to see
-        // the CHOSEN engine already, or a fresh freesewing-only request
-        // (e.g. "coat") would get the moldai tool schema's narrower type
-        // enum. Set here, once, on first draft only -- state.pattern.engine,
-        // once frozen, never changes again (seedPatternSizeSnapshot's own
-        // contract) -- from the SAME requestedEngine value
-        // seedPatternSizeSnapshot below freezes with a few lines later: one
-        // source read twice, not two competing writes.
         const isFirstDraft = state.pattern.pieces.length === 0;
         firstDraft = isFirstDraft;
-        if (isFirstDraft && requestedEngine) {
-          state.pattern = { ...state.pattern, engine: requestedEngine };
-        }
 
         // Only feeds the primary proposeGarment call below -- the #264
         // reference comparison re-derives its own copy (toProposeImages,
@@ -332,6 +319,51 @@ export async function POST(request: Request, { params }: Ctx) {
           : undefined;
 
         try {
+          // The locked CAD revision is the geometry the user was looking at.
+          // Blank tables still use the garment drafter for the first turn.
+          const drawing = state.cad && documentSchema.parse(state.cad.document);
+          if (drawing?.panels.length && state.cad) {
+            const change = await editCad(
+              drawing,
+              state.chat,
+              selectedPieceId,
+              preparedImages,
+            );
+            const updated = change.document;
+            if (updated) {
+              const next = {
+                ...state.pattern,
+                ...projectCad(updated),
+                version: state.pattern.version + 1,
+              };
+              await recordVersion(tx, id, gate.id, next, "adjust", cost);
+              state.pattern = next;
+              state.cad = {
+                revision: state.cad.revision + 1,
+                sourceVersion: next.version,
+                document: updated,
+              };
+            }
+            entries.push(debitWallet(wallet, cost, "generate"));
+            addMessage(state, {
+              id: "msg-" + Date.now() + "-ai",
+              author: "ai",
+              text: change.message,
+              chips: [
+                { label: t("chat.creditChip", { cost }), tone: "credit" },
+              ],
+              decision: updated ? "apply" : "explain",
+              createdAt: Date.now(),
+            });
+            return {
+              result: NextResponse.json({
+                status: updated ? "ok" : "answered",
+                state: composeEditorState(state, wallet, now),
+                ...(updated ? { cad: state.cad } : {}),
+              }),
+              entries,
+            };
+          }
           const decision = await proposeGarment(state, {
             answering,
             telemetry(event) {
@@ -516,10 +548,6 @@ export async function POST(request: Request, { params }: Ctx) {
               // be passed over, so it is the only moment there is a
               // substitution to report.
               let substitutedFrom: string | null = null;
-              // isFirstDraft was already computed (and, if requestedEngine
-              // was sent, already applied to state.pattern.engine) before
-              // the AI call above -- reused here rather than recomputed,
-              // since nothing between there and here can add a piece.
               if (isFirstDraft) {
                 const { chart, rejectedActiveName } =
                   await getSizeChartForGeneration(
@@ -529,25 +557,11 @@ export async function POST(request: Request, { params }: Ctx) {
                     tCharts,
                     sizeChartId,
                   );
-                // engineFor(state.pattern.engine) resolves to whatever was
-                // just set above (requestedEngine) or the account default if
-                // none was sent -- the SAME value the AI call already used,
-                // never a second, independently-defaulted one.
-                seedPatternSizeSnapshot(
-                  state,
-                  chart,
-                  engineFor(state.pattern.engine),
-                );
+                seedPatternSizeSnapshot(state, chart);
                 substitutedFrom = rejectedActiveName;
               }
-              // #267: checkEngineSupport narrows the already-validated spec
-              // to what the pattern's own FROZEN engine can honestly honor
-              // -- validateSpec has already rejected garbage, so anything
-              // reported here is a legitimate choice the engine genuinely
-              // cannot draft, never substituted for something else.
-              const engineCapability = getEngine(
-                engineFor(state.pattern.engine),
-              ).capability;
+              // Check the proposed specification against the Moldai drafter.
+              const engineCapability = MOLDAI_CAPABILITY;
               const engineGaps = checkEngineSupport(
                 engineCapability,
                 spec,

@@ -104,13 +104,6 @@ export function pleatFoldPlacement(
 // takes no BlockOpts, so a plain module constant is enough.
 const SKIRT_WEARING_EASE_CM = 2;
 
-// #249/#326: `gradedLengthCm` (the explicit-length-vs-graded-sizes fix,
-// shared with lib/draft/trousers.ts) lives in ./core, not here --
-// lib/draft/engine/freesewing/designs/skirt.ts (a different,
-// independently-scored engine) needs the identical formula and must not
-// import moldai's own drafter module to get it. Re-used below unchanged;
-// see core.ts's own doc comment for the fix's rationale.
-
 // Standalone skirt only (#177 left this untouched): a skirt with no bodice
 // to join sizes its own straight/a-line waist panel off the hip, same as
 // always.

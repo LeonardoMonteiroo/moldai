@@ -48,15 +48,13 @@ export function DashboardShell({
   const create = useDashboardStore((s) => s.create);
   const openPattern = (id: string) => router.push(`/pattern/${id}`);
 
-  // Dashboard.dc.html routes every "new pattern" affordance through one
-  // chooser rather than creating a blank pattern outright -- the toolbar
-  // button, the empty state and the grid's trailing cell all open it.
   const [chooserOpen, setChooserOpen] = useState(false);
   const [creating, setCreating] = useState(false);
 
   // create() records its own failure on this screen's store, which the
   // ActionErrorNotice below renders.
-  const handleStartFromPrompt = async () => {
+  const openBlankCad = async () => {
+    if (creating) return;
     setCreating(true);
     const id = await create();
     setCreating(false);
@@ -161,10 +159,12 @@ export function DashboardShell({
         // stretched to fill the viewport and shoving the cards to the floor.
         // Deliberately no `fill` -- that's what forces the stretch.
         <ScrollArea className="min-h-0 flex-1">
-          <div className="flex flex-col gap-4 pt-[22px]">
+          <div className="mx-auto flex max-w-[1560px] flex-col gap-8 pt-8">
             <PatternGrid
               onOpen={openPattern}
-              onNewPattern={() => setChooserOpen(true)}
+              onNewPattern={openBlankCad}
+              creating={creating}
+              onAssistedStart={() => setChooserOpen(true)}
               checklistSlot={
                 checklist && (
                   <OnboardingChecklistCard
@@ -175,7 +175,7 @@ export function DashboardShell({
               }
             />
             {credits && (
-              <div className="flex flex-col gap-[14px] px-[22px] pb-[22px] sm:flex-row">
+              <div className="flex flex-col gap-5 p-4 sm:flex-row sm:px-8">
                 <CreditsCard credits={credits} />
                 <RecentUsageCard entries={recentUsage} />
               </div>
@@ -186,7 +186,7 @@ export function DashboardShell({
       <NewPatternDialog
         open={chooserOpen}
         onOpenChange={setChooserOpen}
-        onStartFromPrompt={handleStartFromPrompt}
+        onStartFromPrompt={openBlankCad}
         creating={creating}
         onSubmitForm={handleSubmitForm}
         submittingForm={creatingFromForm}

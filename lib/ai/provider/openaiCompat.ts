@@ -244,6 +244,13 @@ function toUsage(usage: ChatCompletionResponse["usage"]): LlmUsage | undefined {
 }
 
 async function propose(opts: LlmCallOptions): Promise<LlmCallResult> {
+  const endpoint = new URL(baseUrl());
+  const key = apiKey();
+  if (endpoint.hostname === "api.openai.com" && key.startsWith("sk-or-")) {
+    throw new Error(
+      "The direct OpenAI endpoint requires an OpenAI API key. OPENAI_API_KEY contains an OpenRouter key.",
+    );
+  }
   const messages = withImages(opts.messages, opts.images);
   const local = process.env.LLM_PROVIDER === "local";
   const route = local ? undefined : opts.openai;

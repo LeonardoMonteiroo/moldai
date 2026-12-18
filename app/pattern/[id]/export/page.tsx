@@ -47,6 +47,7 @@ export default async function PatternExportPage({
   // 30-day default) on any device that isn't the one that deleted it -- this
   // page would otherwise render for an account that no longer exists.
   if (!wallet) redirect("/login");
+  if (loaded.state.cad) redirect(`/pattern/${encodeURIComponent(id)}?print=1`);
 
   return (
     <ExportShell

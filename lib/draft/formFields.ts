@@ -83,25 +83,9 @@ export const STYLE_FIELDS_BY_TYPE: Record<
   tshirt: ["neckline", "sleeve", "cuff", "collar"],
   skirt: ["skirt", "waistband"],
   trousers: ["waistband"],
-  // #269: freesewing-only (see lib/draft/vocabulary.ts's own TYPES comment)
-  // -- Hugo's hood/cuff/waistband are all FIXED parts of the design, never
-  // optional sub-pieces the way moldai's own collar/cuff/waistband are, so
-  // only "sleeve" is a real, form-renderable choice (and even then only
-  // "long" is honestly supported -- see FREESEWING_CAPABILITY.styleEnumsByType
-  // .hoodie in lib/draft/engine/capability.ts).
-  hoodie: ["sleeve"],
-  // #269: freesewing-only (see lib/draft/vocabulary.ts's own TYPES
-  // comment). Jett's own sleeveLengthBonus option (-60%..+20% of full
-  // arm length, @freesewing/jett's own sleeve.mjs) can produce a genuine
-  // short sleeve, unlike Hugo's narrow raglan range -- "sleeve" is a
-  // real, honestly-supported form field here.
-  coat: ["sleeve"],
-  // #269: freesewing-only (see lib/draft/vocabulary.ts's own TYPES
-  // comment). Simon's own sleeveStyle option is a real short/long branch
-  // (short skips the cuff entirely for a folded hem, verified live) --
-  // "sleeve" is a real, honestly-supported form field here, the same
-  // footing as coat's own entry above.
-  shirt: ["sleeve"],
+  hoodie: [],
+  coat: [],
+  shirt: [],
 };
 
 /**

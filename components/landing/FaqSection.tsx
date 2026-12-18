@@ -1,57 +1,46 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { COSTS } from "@/lib/types";
+import { Plus } from "lucide-react";
 import { PLAN_CREDITS } from "@/lib/billing/plans";
+import { COSTS } from "@/lib/types";
 import { FAQ_KEYS } from "@/lib/landing/faq";
 import { Reveal } from "./reveal";
+import styles from "./cad-landing.module.css";
 
-// English id -- the "Duvidas" nav anchor's target, per the
-// English-identifiers/pt-BR-display-text boundary.
-//
-// A2 #10 asks for six to twelve questions; this was four. The four added
-// (skill, versions, importDxf, billing) are the objections that actually
-// stop a pattern-maker signing up, and each answer stays inside what the app
-// really does: version restore genuinely is free and uncapped, DXF import
-// genuinely is beta, and plan changes genuinely are upgrade-only, so the
-// billing answer says "a troca para um plano maior" rather than implying a
-// self-serve downgrade the server refuses.
-//
-// Rendered as a real <dl>, and the key list itself lives in lib/landing/faq.ts
-// so the AEO/FAQPage schema in app/page.tsx describes exactly the pairs this
-// section shows.
 export function FaqSection() {
   const t = useTranslations("Landing");
   const values = { adjust: COSTS.adjust, credits: PLAN_CREDITS.free };
-
   return (
-    <section id="faq" className="border-border bg-paper border-t border-b">
-      <div className="mx-auto flex max-w-[1160px] flex-col gap-12 px-4 py-24 sm:px-6">
+    <section id="faq" className="border-border bg-paper border-y">
+      <div className="mx-auto grid max-w-[1160px] gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_2fr] lg:gap-12">
         <Reveal className="flex flex-col gap-3">
-          <span className="text-olive tracking-eyebrow text-sm font-semibold uppercase">
+          <p className="text-olive tracking-eyebrow text-xs font-semibold uppercase">
             {t("faq.eyebrow")}
-          </span>
-          <h2 className="max-w-[680px] text-3xl font-semibold text-balance sm:text-4xl">
+          </p>
+          <h2
+            className={`${styles.heading} text-4xl font-semibold text-balance sm:text-5xl`}
+          >
             {t("faq.sectionTitle")}
           </h2>
         </Reveal>
-
-        <dl className="grid gap-4 md:grid-cols-2">
-          {FAQ_KEYS.map((key, i) => (
-            <Reveal
-              key={key}
-              delayMs={(i % 2) * 60}
-              className="border-border bg-surface flex flex-col gap-2 rounded-2xl border p-6"
-            >
-              <dt className="text-base font-semibold text-pretty">
-                {t(`faq.${key}.question`, values)}
-              </dt>
-              <dd className="text-muted-2 text-base text-pretty">
+        <div className={styles.featureList}>
+          {FAQ_KEYS.map((key) => (
+            <details key={key} className="border-border group border-b">
+              <summary className="focus-visible:ring-ring flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-4 font-semibold focus-visible:ring-2">
+                <span>{t(`faq.${key}.question`, values)}</span>
+                <Plus
+                  aria-hidden
+                  size={17}
+                  className="text-olive shrink-0 group-open:rotate-45"
+                />
+              </summary>
+              <p className="text-muted-2 max-w-[65ch] pb-4 text-base text-pretty">
                 {t(`faq.${key}.answer`, values)}
-              </dd>
-            </Reveal>
+              </p>
+            </details>
           ))}
-        </dl>
+        </div>
       </div>
     </section>
   );

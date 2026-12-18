@@ -153,16 +153,7 @@ const PLACKET_WIDTH_CM = 3;
 // [0, 2] range across two collinear segments, the same "vertex at the
 // straight edge's own midpoint" idiom body.ts/skirt.ts already use for their
 // hem/waist centres -- it changes no rendered shape.
-//
-// #269/#341: exported so lib/draft/engine/freesewing/designs/hoodie.ts can
-// build its own hood-center strip from the SAME rectangle primitive this
-// file's own draftNeckBinding (#341) reuses too -- @freesewing/hugo's own
-// hoodCenter/neckBinding parts are both plain rectangles too (verified by
-// reading their source), just hidden by default behind an "expand" setting
-// this app never needs to toggle, so reusing this primitive directly (with
-// each caller's own id/name/detail rows) is simpler than fighting that
-// setting for no geometric gain.
-export function straightBand(
+function straightBand(
   wCm: number,
   hCm: number,
 ): { pts: Pt[]; seamEdge: [number, number] } {
@@ -338,15 +329,7 @@ export const WAISTBAND_OVERLAP_CM = 3;
 // silently stack an out-of-range mark on top of x=0 or x=waistLenCm with
 // no signal anything was wrong.
 //
-// UNDEFINED (the default) means "the caller never computed a split" -- the
-// three freesewing wrappers reusing straightBand (draftCuff via this same
-// primitive, hoodie's/jett's own trim strips) don't pass anything, and the
-// card's own row honestly says the marks are "em breve". An EMPTY ARRAY is
-// a different, deliberate answer: "computed, and no interior boundary
-// applies" -- a single-panel (half-circle) skirt genuinely has none, and
-// that is a correct zero, not a gap, so it must not render identically to
-// the freesewing case. `garment.ts`'s skirt/trousers call sites always pass
-// a real array, even when it comes out empty.
+// An empty split list means a single panel. Omission means the splits are unknown.
 export function draftWaistband(
   waistLenCm: number,
   t: Translate,
@@ -400,56 +383,6 @@ export function draftWaistband(
 }
 
 // ---------------------------------------------------------------------------
-// Neck binding (#341)
-// ---------------------------------------------------------------------------
-
-// #269 exported straightBand anticipating exactly this strip (see that
-// function's own comment); #341 is what finally draws it. A plain
-// rectangular band, same footing as the cuff/waistband above -- a bias/
-// binding strip that finishes a raw neck opening (and, on a hoodie, closes
-// the hood-to-body seam underneath it) is cut on the true bias in a real
-// garment, but its FLAT pattern shape is still the same straight strip
-// draftCuff/draftWaistband already draft; there is no separate "bias"
-// geometry to model. NECK_BINDING_HEIGHT_CM is this drafter's own
-// authored finished width -- NOT Hugo's own `length/44.2` formula (that
-// gives ~1cm, a cutting-width formula for an already-expanded strip, not a
-// usable band height), the same "measure the seam length, author the
-// band's own width" split draftCuff/draftWaistband already use.
-//
-// ringLenCm is the FULL measured neck-opening ring the caller already
-// summed (front+back neckline, both halves, plus both sleeves' own
-// raglan-top gap on a raglan design like Hugo's) -- never a proportion of
-// the bust. easeCm on the declared pair stays 0: the seam allowance is
-// applied at the cut line like every other piece, not folded into this
-// length.
-const NECK_BINDING_HEIGHT_CM = 4;
-
-export function draftNeckBinding(
-  ringLenCm: number,
-  t: Translate,
-): DraftedPiece {
-  const { pts, seamEdge } = straightBand(ringLenCm, NECK_BINDING_HEIGHT_CM);
-  const grainlineCm: [Pt, Pt] = [
-    [ringLenCm * 0.1, NECK_BINDING_HEIGHT_CM / 2],
-    [ringLenCm * 0.9, NECK_BINDING_HEIGHT_CM / 2],
-  ];
-  const detailRows: DetailRow[] = [
-    { label: t("rows.length"), value: cm(ringLenCm) },
-    { label: t("rows.grain"), value: t("grainValue") },
-  ];
-  return {
-    id: "neckBinding",
-    name: t("pieceNames.neckBinding"),
-    qty: 1,
-    outlineCm: pts,
-    grainlineCm,
-    detailRows,
-    seamEdges: { neck: seamEdge },
-    placementCm: ACCESSORY_PLACEMENT_CM,
-  };
-}
-
-// ---------------------------------------------------------------------------
 // Band (stand/mandarin) collar (#221)
 // ---------------------------------------------------------------------------
 
@@ -487,6 +420,40 @@ export const BAND_COLLAR_FRONT_NECK_DROP_CM = 2; // up to 2cm at centre front
 // reproduces "sewn length - neckline arc === extension" exactly, the same
 // pattern the waistband's WAISTBAND_OVERLAP_CM already establishes.
 export const BAND_COLLAR_FRONT_EXTENSION_CM = 3.5;
+
+export const TSHIRT_RIB_NECK_RATIO = 0.9;
+export function draftTshirtRibNeckband(
+  sewLengthCm: number,
+  t: Translate,
+): DraftedPiece {
+  const finishedWidthCm = 1.5;
+  const foldedHeightCm = finishedWidthCm * 2;
+  const { pts, seamEdge } = straightBand(sewLengthCm, foldedHeightCm);
+  return {
+    id: "collar",
+    name: t("pieceNames.tshirtRibNeckband"),
+    qty: 1,
+    outlineCm: pts,
+    grainlineCm: [
+      [sewLengthCm / 2, 0.4],
+      [sewLengthCm / 2, foldedHeightCm - 0.4],
+    ],
+    internalsCm: [
+      {
+        kind: "foldLine",
+        aCm: [0, finishedWidthCm],
+        bCm: [sewLengthCm, finishedWidthCm],
+      },
+    ],
+    detailRows: [
+      { label: t("rows.length"), value: cm(sewLengthCm) },
+      { label: t("rows.width"), value: cm(foldedHeightCm) },
+      { label: t("rows.collarType"), value: t("tshirtRibConstruction") },
+    ],
+    seamEdges: { neckline: seamEdge },
+    placementCm: ACCESSORY_PLACEMENT_CM,
+  };
+}
 
 // necklineArcCm is the FULL measured (already-lowered) neckline
 // circumference, exactly like draftCollar's own parameter above -- the

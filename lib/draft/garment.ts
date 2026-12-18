@@ -25,6 +25,8 @@ import { draftTrousers } from "./trousers";
 import {
   draftCollar,
   draftBandCollar,
+  draftTshirtRibNeckband,
+  TSHIRT_RIB_NECK_RATIO,
   draftShirtCollar,
   draftCuff,
   draftPlacket,
@@ -490,16 +492,7 @@ export function draftAll(
 
   const isBody =
     spec.type === "blouse" || spec.type === "dress" || spec.type === "tshirt";
-  // #269: "hoodie" is a real, app-level GarmentType (validateSpec accepts
-  // it) that this drafter has no branch for at all -- MOLDAI_CAPABILITY's
-  // own MOLDAI_TYPES deliberately excludes it (lib/draft/engine/
-  // capability.ts), so a properly-gated caller (checkEngineSupport, the
-  // generate route's own blockingGap check) never reaches this far for it
-  // on the "moldai" engine. This is the same defensive backstop
-  // lib/draft/engine/freesewing/index.ts's own dispatch throws for an
-  // unwired type -- without it, a caller that skipped the gate (a future
-  // test, a bug) would silently get back `drafted: []` instead of a loud
-  // failure, the exact "silent gap" CLAUDE.md's own non-negotiable forbids.
+  // Reject recognized but unsupported requests even if a caller skipped validation.
   if (!isBody && spec.type !== "skirt" && spec.type !== "trousers") {
     throw new Error(
       `draftAll: no drafter wired for garment type "${spec.type}"`,
@@ -844,11 +837,15 @@ export function draftAll(
         }
       } else {
         const isBand = style.collar === "band";
+        const isRib = isBand && knit;
+        const ribLengthCm = necklineArcCm * TSHIRT_RIB_NECK_RATIO;
         // #263: normalized before collar.seamEdges is read below.
         const collar = normalizeWinding(
-          isBand
-            ? draftBandCollar(necklineArcCm, t)
-            : draftCollar(necklineArcCm, t),
+          isRib
+            ? draftTshirtRibNeckband(ribLengthCm, t)
+            : isBand
+              ? draftBandCollar(necklineArcCm, t)
+              : draftCollar(necklineArcCm, t),
         );
         drafted.push(collar);
         if (collar.seamEdges) {
@@ -857,7 +854,11 @@ export function draftAll(
             labelKey: "collarNeckline",
             a: necklinePairA,
             b: [edgeRef(collar.id, collar.seamEdges.neckline)],
-            easeCm: isBand ? BAND_COLLAR_FRONT_EXTENSION_CM : 0,
+            easeCm: isRib
+              ? ribLengthCm - necklineArcCm
+              : isBand
+                ? BAND_COLLAR_FRONT_EXTENSION_CM
+                : 0,
             fixable: false,
           });
         }
@@ -1258,14 +1259,6 @@ export function draftAll(
   };
 }
 
-// #267: draftPiecesCm/measureSeams/measureSeamGraph/draftGradedOverlays/
-// draftGarment moved to lib/draft/engine/facade.ts -- each is now a generic
-// wrapper taking an EngineId as its required first parameter and dispatching
-// through lib/draft/engine/registry.ts's getEngine, not a moldai-specific
-// function living here. `GradedOverlay` stays: it's a pure data shape (no
-// drafter logic), reused by the facade's own draftGradedOverlays and by
-// components/editor/PatternCanvas.tsx, which keeps importing it from this
-// module unchanged.
 export interface GradedOverlay {
   pieceId: string;
   size: string;

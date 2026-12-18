@@ -536,31 +536,6 @@ export interface Pattern {
    * row when it is absent rather than inventing a name.
    */
   sizeChartName?: string;
-  /**
-   * #267: which drafting engine this pattern was drafted with, frozen no
-   * later than the first generation alongside `sizeTable`/`sizeChartName`
-   * -- the same reason: switching the app's default engine must not
-   * silently redraw an existing pattern's geometry on its next
-   * regeneration.
-   *
-   * #269 Fase 5: the new-pattern form's own engine choice can freeze this
-   * a turn or more BEFORE that -- the generate route sets it as soon as
-   * it knows this is the pattern's first-ever `generate` call (so the AI
-   * call itself already sees the right engine's tool schema), which can
-   * land on an `ask`/`decline`/`explain` turn that drafts nothing yet.
-   * Either way it is set at most once per pattern and never changes again
-   * once `pieces.length > 0` -- `state.test.ts`'s own "never changes an
-   * already-frozen pattern.engine" contract still holds.
-   *
-   * Optional because patterns drafted before this existed simply do not
-   * carry it (an additive blob key, so no reset migration) -- absent means
-   * `"moldai"`, the app's default. A plain wire `string`, not `EngineId`,
-   * the same reason `sizeChartName` isn't a strict enum: this is untrusted
-   * once read back off a persisted blob, and `isEngineId`/`engineFor`
-   * (lib/draft/engine/capability.ts) are the trust boundary that narrows
-   * it, not the type itself.
-   */
-  engine?: string;
   pieces: Piece[];
   spec?: GarmentSpec;
   viewBox?: { w: number; h: number };
@@ -592,6 +567,11 @@ export interface PatternRecord extends Pattern {
 // live in a separate Wallet (lib/billing/wallet.ts), composed in only for the
 // API/store wire shape below.
 export interface PatternState {
+  cad?: {
+    revision: number;
+    sourceVersion: number;
+    document: Record<string, unknown>;
+  };
   pattern: Pattern;
   chat: ChatMessage[];
   conflict: ConflictInfo | null;
@@ -647,8 +627,6 @@ export interface SloperData {
   sizeTable: Record<string, Measurements>;
   /** Frozen like Pattern.sizeChartName; absent on none, never guessed. */
   sizeChartName?: string;
-  /** Frozen like Pattern.engine; absent means "moldai", never guessed. */
-  engine?: string;
 }
 
 /**

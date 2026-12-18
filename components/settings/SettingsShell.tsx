@@ -47,7 +47,7 @@ export function SettingsShell({
       sidebar={<SettingsSidebar active={activeSection} />}
     >
       <ScrollArea className="bg-paper min-h-0 flex-1">
-        <div className="flex flex-col gap-4 px-[14px] py-[22px] sm:px-[24px]">
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-6 p-4 sm:p-8">
           {activeSection === "profile" && (
             <div className="grid grid-cols-1 items-start gap-[14px] lg:grid-cols-[minmax(0,2.1fr)_minmax(210px,1fr)]">
               <ProfileSection initialName={initialName} email={userEmail} />

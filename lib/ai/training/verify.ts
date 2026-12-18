@@ -1,7 +1,7 @@
 import type { GarmentSpec } from "@/lib/types";
 import type { Measurements } from "@/lib/measurements";
 import type { Translate } from "@/lib/i18n/translate";
-import type { EngineCapability, EngineId } from "@/lib/draft/engine/capability";
+import type { EngineCapability } from "@/lib/draft/engine/capability";
 import { checkEngineSupport } from "@/lib/draft/engine/capability";
 import { draftGarment } from "@/lib/draft/engine/facade";
 import { seamCheck } from "@/lib/draft/garment";
@@ -23,7 +23,6 @@ import { expectsArmholeCapConflict } from "./combinations";
 // seed/options a real run actually used, before spending a token) can't
 // drift into two different definitions of "drafts cleanly".
 export function draftsCleanly(
-  engine: EngineId,
   capability: EngineCapability,
   combo: Combination,
   spec: GarmentSpec,
@@ -35,7 +34,7 @@ export function draftsCleanly(
     return false;
   }
   try {
-    const { pieces, seamGraph } = draftGarment(engine, spec, baseRow, t);
+    const { pieces, seamGraph } = draftGarment(spec, baseRow, t);
     if (pieces.length === 0) return false;
     const conflicts = seamCheck(seamGraph);
     if (expectsArmholeCapConflict(combo)) {

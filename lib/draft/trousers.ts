@@ -37,18 +37,7 @@ const FRONT_CROTCH_EXT_RATIO = 1 / 20; // of hip+ease -- front rise extends out 
 const BACK_CROTCH_EXT_RATIO = 1 / 9; // of hip+ease -- back (seat) rise extends further
 const DART_DEPTH_CM = 10; // same order of magnitude as body.ts's own dartRiseCm
 
-// #132: no per-size "leg length"/"inside leg" measurement exists in
-// Measurements yet (#128's own dependency, the measurement-vocabulary issue,
-// added only `rise`) -- style.trouserLengthCm (see lib/types.ts) is the
-// total waist-to-hem length, and this is its value at the reference
-// (base-size) row when the request doesn't set one. #326: unlike the
-// pre-#326 behavior, this is no longer printed flat across every graded
-// size -- draftTrousers below resolves it through gradedLengthCm against
-// each row's own waistToFloor (the same "leg length correlates with
-// stature" measurement the freesewing engine's Titan design already reads
-// for the identical purpose, lib/draft/engine/freesewing/designs/
-// trousers.ts), the same fraction-of-reference-row grading skirtLengthCm
-// already gets against skirtLength (#249). Exported for garment.test.ts.
+// Default waist-to-hem length at the base size. Grade against waistToFloor.
 export const TROUSER_DEFAULT_LENGTH_CM: Record<Gender, number> = {
   female: 100,
   male: 104,

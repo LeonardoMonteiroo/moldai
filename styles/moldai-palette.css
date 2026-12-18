@@ -1,0 +1,19 @@
+/* Shared by the Next.js app and the standalone CAD frame. */
+:root {
+  --mold-paper: #f8f4eb;
+  --mold-surface: #fffcf5;
+  --mold-raised: #eee5d8;
+  --mold-ink: #25231f;
+  --mold-muted: #575149;
+  --mold-rule: #d6cbbd;
+  --mold-rule-soft: #e7ded1;
+  --mold-rule-strong: #aa9c8c;
+  --mold-accent: #a23521;
+  --mold-accent-hover: #822b1a;
+  --mold-accent-wash: #f2e1d6;
+  --mold-accent-border: #c79682;
+  --mold-on-accent: #fff9ee;
+  --mold-control-radius: 4px;
+  --mold-ink-rgb: 37 35 31;
+  --mold-accent-rgb: 162 53 33;
+}

@@ -1,6 +1,7 @@
 import type { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
+import { documentSchema, projectCad } from "@/lib/cad/document";
 import { seedPatternState } from "@/lib/editor/state";
 import { buildThumbnailSvg } from "@/lib/editor/thumbnail";
 import { apiError, ERROR_STATUS } from "@/lib/api/errors";
@@ -12,6 +13,15 @@ import {
   type PatternState,
 } from "@/lib/types";
 import type { Translate } from "@/lib/i18n/translate";
+import {
+  emptyProduction,
+  productionSchema,
+  type ProductionCommand,
+} from "@/lib/production/model";
+import {
+  applyProductionCommand,
+  productionProject,
+} from "@/lib/production/project";
 
 type Tx = Prisma.TransactionClient;
 
@@ -40,9 +50,16 @@ function toState(
   // inherited that placeholder instead of the row's real id. This is the one
   // place every blob becomes a typed PatternState, so it's the one place
   // that can guarantee pattern.id always matches the row it was read from.
+  const drawing =
+    result.data.cad && documentSchema.safeParse(result.data.cad.document);
+  const projection =
+    drawing?.success &&
+    (drawing.data.panels.length || !result.data.pattern.pieces.length)
+      ? projectCad(drawing.data)
+      : {};
   return {
     ...result.data,
-    pattern: { ...result.data.pattern, id: patternId },
+    pattern: { ...result.data.pattern, ...projection, id: patternId },
   };
 }
 
@@ -64,6 +81,16 @@ export async function lockPattern(
   return rows[0] ? toState(patternId, rows[0].data) : null;
 }
 
+// Store the CAD geometry once. Piece paths and viewport are derived when
+// reading the row. A first draft may still be waiting for a blank CAD to load.
+function persisted(state: PatternState) {
+  if (!state.cad || state.cad.sourceVersion !== state.pattern.version)
+    return state;
+  return {
+    ...state,
+    pattern: { ...state.pattern, pieces: [], viewBox: undefined },
+  };
+}
 export async function savePattern(
   tx: Tx,
   patternId: string,
@@ -75,8 +102,70 @@ export async function savePattern(
   // verified ownership inside the same transaction -- defense in depth
   // against a future caller that saves without locking first.
   await tx.$executeRaw`
-    UPDATE "Pattern" SET "data" = ${JSON.stringify(state)}::jsonb, "updatedAt" = now()
+    UPDATE "Pattern" SET "data" = ${JSON.stringify(persisted(state))}::jsonb
+      || CASE WHEN "data" ? 'production' THEN jsonb_build_object('production', "data"->'production') ELSE '{}'::jsonb END,
+      "updatedAt" = now()
     WHERE "id" = ${patternId} AND "userId" = ${userId}`;
+}
+
+function readProduction(data: Prisma.JsonValue) {
+  if (
+    !data ||
+    typeof data !== "object" ||
+    Array.isArray(data) ||
+    !("production" in data)
+  ) {
+    return emptyProduction();
+  }
+  const parsed = productionSchema.safeParse(data.production);
+  if (!parsed.success) {
+    reportError("db.pattern.production.parse", parsed.error);
+    return null;
+  }
+  return parsed.data;
+}
+
+export async function loadProductionWorkspace(
+  patternId: string,
+  userId: string,
+) {
+  const row = await prisma.pattern.findFirst({
+    where: { id: patternId, userId },
+    select: { data: true },
+  });
+  if (!row) return null;
+  const state = toState(patternId, row.data);
+  const production = readProduction(row.data);
+  if (!state || !production) return null;
+  return { project: productionProject(state), production };
+}
+
+export async function updateProductionWorkspace(
+  patternId: string,
+  userId: string,
+  command: ProductionCommand,
+) {
+  return prisma.$transaction(async (tx) => {
+    const rows = await tx.$queryRaw<{ data: Prisma.JsonValue }[]>`
+      SELECT "data" FROM "Pattern" WHERE "id" = ${patternId} AND "userId" = ${userId} FOR UPDATE`;
+    if (!rows[0]) return null;
+    const state = toState(patternId, rows[0].data);
+    const previous = readProduction(rows[0].data);
+    if (!state || !previous) return null;
+    const project = productionProject(state);
+    const result = applyProductionCommand(
+      previous,
+      project,
+      command,
+      crypto.randomUUID(),
+      new Date().toISOString(),
+    );
+    if ("error" in result) return result;
+    await tx.$executeRaw`
+      UPDATE "Pattern" SET "data" = jsonb_set("data", '{production}', ${JSON.stringify(result.production)}::jsonb)
+      WHERE "id" = ${patternId} AND "userId" = ${userId}`;
+    return { workspace: { project, production: result.production } };
+  }, TX_OPTS);
 }
 
 // load → fn(state) → save, inside an interactive transaction with a row lock.
@@ -117,7 +206,10 @@ export async function createPatternFromState(
   state: PatternState,
 ): Promise<string> {
   const row = await prisma.pattern.create({
-    data: { userId, data: state as unknown as Prisma.InputJsonValue },
+    data: {
+      userId,
+      data: persisted(state) as unknown as Prisma.InputJsonValue,
+    },
   });
   return row.id;
 }
@@ -144,6 +236,7 @@ export interface PatternListItem {
   garmentType: GarmentType | null;
   updatedAt: string;
   thumbnailSvg: string;
+  hasPieces: boolean;
 }
 
 // A plain count, not listPatternsForUser's length -- that read is capped at
@@ -190,6 +283,7 @@ export async function listPatternsForUser(
           : null,
       updatedAt: row.updatedAt.toISOString(),
       thumbnailSvg: buildThumbnailSvg(state.pattern),
+      hasPieces: state.pattern.pieces.length > 0,
     });
   }
   return items;

@@ -8,7 +8,6 @@ import {
   type Pt,
 } from "@/lib/draft/core";
 import { draftPiecesCm } from "@/lib/draft/engine/facade";
-import { engineFor } from "@/lib/draft/engine/capability";
 import { offsetOutlineCm } from "./offset";
 import type { Translate } from "@/lib/i18n/translate";
 
@@ -300,10 +299,7 @@ export function buildExportModel(
   // pattern's own baseSize has somehow drifted out of its own sizeTable.
   const referenceMeasurements =
     pattern.sizeTable[pattern.baseSize] ?? baseMeasurements;
-  // #267: the pattern's own FROZEN engine, never a fresh default -- see
-  // lib/draft/easeReport.ts's identical comment.
   const drafted: DraftedPiece[] = draftPiecesCm(
-    engineFor(pattern.engine),
     spec,
     baseMeasurements,
     t,

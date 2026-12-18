@@ -4,12 +4,8 @@ import {
   screen,
   ptBR,
   priceText,
+  userEvent,
 } from "@/components/test-utils";
-import {
-  EXPORT_FORMATS,
-  EXPORT_FORMAT_USE_CASE,
-  EXPORT_FORMAT_USE_CASE_ORDER,
-} from "@/lib/export/formats";
 import { LandingPage } from "./LandingPage";
 import { PLAN_CREDITS, PLAN_PRICE_CENTS, formatBRL } from "@/lib/billing/plans";
 import { COSTS } from "@/lib/types";
@@ -47,7 +43,7 @@ describe("LandingPage", () => {
     ).toHaveAttribute("href", "/planos");
   });
 
-  it("renders the hero copy, with the primary CTA's credit count from PLAN_CREDITS.free", () => {
+  it("renders the CAD hero and offers the same action at the top and bottom", () => {
     renderWithIntl(<LandingPage />);
 
     expect(screen.getByText(ptBR.Landing.hero.eyebrow)).toBeInTheDocument();
@@ -57,10 +53,7 @@ describe("LandingPage", () => {
     expect(screen.getByText(ptBR.Landing.hero.body)).toBeInTheDocument();
     expect(screen.getByText(ptBR.Landing.hero.noCardNote)).toBeInTheDocument();
 
-    const expectedCta = ptBR.Landing.hero.primaryCta.replace(
-      "{credits}",
-      String(PLAN_CREDITS.free),
-    );
+    const expectedCta = ptBR.Landing.hero.primaryCta;
     // A2 #12: the closing CTA repeats the hero's word for word, so this name
     // matches twice on purpose. Asserting every match points at /signup is
     // the stronger form of A4's "one primary action" -- it fails if a second
@@ -81,7 +74,7 @@ describe("LandingPage", () => {
       name: ptBR.Landing.hero.imageAlt,
     });
     expect(heroImage).toBeInTheDocument();
-    expect(heroImage).toHaveAttribute("src", "/landing/hero-editor.svg");
+    expect(heroImage).toHaveAttribute("src", "/landing/hero-cad.png");
   });
 
   it("renders the how-it-works section header and all three step cards with their exact copy", () => {
@@ -93,20 +86,11 @@ describe("LandingPage", () => {
 
     for (const key of ["describe", "adjust", "export"] as const) {
       expect(
-        screen.getByText(ptBR.Landing.steps[key].step),
-      ).toBeInTheDocument();
-      expect(
         screen.getByText(ptBR.Landing.steps[key].title),
       ).toBeInTheDocument();
       expect(
         screen.getByText(ptBR.Landing.steps[key].body),
       ).toBeInTheDocument();
-      // One illustration per step -- assert the image itself, named by its
-      // catalog alt, and that it points at the shipped asset rather than a
-      // leftover placeholder.
-      expect(
-        screen.getByRole("img", { name: ptBR.Landing.steps[key].imageAlt }),
-      ).toHaveAttribute("src", `/landing/step-${key}.svg`);
     }
   });
 
@@ -147,49 +131,11 @@ describe("LandingPage", () => {
     }
   });
 
-  // Spot-checking a few format labels is what let the old flat FormatsSection
-  // drift: it kept its own hardcoded list of five ids and stayed green while
-  // #135/#136 added plt and pdf-layered. Assert EVERY entry in EXPORT_FORMATS
-  // instead -- a format added to the app now fails this test until the
-  // credits section's grouped list advertises it. Each group's ids render as
-  // one "·"-joined text node (CreditsSection.tsx), so the expectation joins
-  // the same way rather than querying each short label in isolation.
-  it("advertises every format the app can actually write, grouped by use case", () => {
+  it("shows the three formats available directly in CAD", () => {
     renderWithIntl(<LandingPage />);
-
     expect(screen.getByText(ptBR.Landing.credits.title)).toBeInTheDocument();
-
-    const seen = new Set<string>();
-    for (const group of EXPORT_FORMAT_USE_CASE_ORDER) {
-      expect(
-        screen.getByText(
-          (ptBR.Landing.formatGroups as Record<string, string>)[group],
-        ),
-      ).toBeInTheDocument();
-
-      const ids = EXPORT_FORMATS.filter(
-        (id) => EXPORT_FORMAT_USE_CASE[id] === group,
-      );
-      const joined = ids
-        .map((id) => {
-          const label = (ptBR.Landing.formatShort as Record<string, string>)[
-            id
-          ];
-          expect(
-            label,
-            `Landing.formatShort.${id} missing from the catalog`,
-          ).toBeTruthy();
-          seen.add(id);
-          return label;
-        })
-        .join(" · ");
-      expect(screen.getByText(joined)).toBeInTheDocument();
-    }
-
-    for (const id of EXPORT_FORMATS) {
-      expect(seen.has(id), `${id} missing from every use-case group`).toBe(
-        true,
-      );
+    for (const label of Object.values(ptBR.Landing.credits.cadFormats)) {
+      expect(screen.getByText(label)).toBeInTheDocument();
     }
   });
 
@@ -224,32 +170,30 @@ describe("LandingPage", () => {
 
 // The sections the landing-page-design skill requires that this page did not
 // have before: a proof signal above the fold (A2 #4), outcome-driven
-// benefits (#7), the mandatory large-type tagline reveal (B11), and a
+// benefits (#7), a readable view of the editor, and a
 // closing CTA with its risk reversal (#11/#12).
 describe("LandingPage · skill-required sections", () => {
-  it("puts a proof signal above the fold, built from real product constants", () => {
+  it("shows the supported formats in the hero", () => {
     renderWithIntl(<LandingPage />);
-
-    expect(
-      screen.getByText(
-        ptBR.Landing.hero.proof.credits.replace(
-          "{credits}",
-          String(PLAN_CREDITS.free),
-        ),
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        ptBR.Landing.hero.proof.formats.replace(
-          "{formats}",
-          String(EXPORT_FORMATS.length),
-        ),
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText(ptBR.Landing.hero.proof.seams)).toBeInTheDocument();
+    expect(screen.getByText(ptBR.Landing.hero.formats)).toBeInTheDocument();
   });
 
-  it("renders every benefit, with its costs read from COSTS", () => {
+  it("demonstrates a selected panel before and after a sample AI adjustment", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<LandingPage />);
+    const before = screen.getByRole("button", {
+      name: ptBR.Landing.assistant.before,
+    });
+    const after = screen.getByRole("button", {
+      name: ptBR.Landing.assistant.after,
+    });
+    expect(before).toHaveAttribute("aria-pressed", "true");
+    await user.click(after);
+    expect(after).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("25 × 15 cm");
+  });
+
+  it("describes the manual modeling tools", () => {
     renderWithIntl(<LandingPage />);
 
     expect(
@@ -260,11 +204,6 @@ describe("LandingPage · skill-required sections", () => {
       string,
       { title: string; body: string }
     >;
-    const resolve = (s: string) =>
-      s
-        .replace("{adjust}", String(COSTS.adjust))
-        .replace("{graduate}", String(COSTS.graduate))
-        .replace("{formats}", String(EXPORT_FORMATS.length));
 
     for (const key of [
       "seamCheck",
@@ -274,39 +213,25 @@ describe("LandingPage · skill-required sections", () => {
       "correction",
     ] as const) {
       expect(
-        screen.getByRole("heading", { name: resolve(benefits[key].title) }),
+        screen.getByRole("heading", { name: benefits[key].title }),
       ).toBeInTheDocument();
-      expect(screen.getByText(resolve(benefits[key].body))).toBeInTheDocument();
+      expect(screen.getByText(benefits[key].body)).toBeInTheDocument();
     }
   });
 
-  // B11: at least two lines, and each word is its own element so it can be
-  // lit one at a time. Asserting the split (not just the text) is what keeps
-  // a future simplification from quietly turning it back into a plain
-  // paragraph that fades in as one block.
-  it("renders the tagline reveal with every word individually addressable", () => {
-    const { container } = renderWithIntl(<LandingPage />);
-
-    const lines = [
-      ptBR.Landing.tagline.line1,
-      ptBR.Landing.tagline.line2,
-      ptBR.Landing.tagline.line3,
-    ];
-    expect(lines.length).toBeGreaterThanOrEqual(2);
-
-    const words = container.querySelectorAll("[data-word]");
-    const expected = lines.reduce((n, l) => n + l.split(" ").length, 0);
-    expect(words).toHaveLength(expected);
-
-    // jsdom implements no IntersectionObserver, which is exactly the
-    // condition a real browser with the API disabled would hit. The
-    // guarantee that matters is that the copy is then simply READABLE --
-    // every word lit -- rather than left at 30% ink with no event that can
-    // ever arrive. Asserting "false" here would have pinned the opposite.
-    for (const word of words) {
-      expect(word).toHaveClass("marketing-word");
-      expect(word).toHaveAttribute("data-lit", "true");
-    }
+  it("opens a readable view of the editor and restores keyboard focus on close", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<LandingPage />);
+    const trigger = screen.getByRole("button", {
+      name: ptBR.Landing.hero.expand,
+    });
+    await user.click(trigger);
+    expect(
+      screen.getByRole("dialog", { name: ptBR.Landing.hero.caption }),
+    ).toBeVisible();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger).toHaveFocus();
   });
 
   // A4/A2 #11: the risk reversal is deliberately NOT "cancele quando
@@ -346,14 +271,17 @@ describe("LandingPage · ship requirements", () => {
     ).toHaveAttribute("href", "/terms");
   });
 
-  // B7: the closed nav is a floating pill detached from the top, not the
-  // full-width bar this shipped as.
-  it("renders the nav as a detached floating pill", () => {
+  it("aligns the nav with the main content width", () => {
     const { container } = renderWithIntl(<LandingPage />);
 
     const nav = container.querySelector("nav[aria-label]");
     expect(nav).not.toBeNull();
-    expect(nav).toHaveClass("rounded-full", "w-max", "mx-auto", "mt-6");
+    expect(nav).toHaveClass(
+      "justify-between",
+      "max-w-[1160px]",
+      "mx-auto",
+      "py-4",
+    );
   });
 
   // B9: an icon-only control carries BOTH an accessible name and a hover

@@ -7,14 +7,13 @@ import {
   draftSucceeds,
 } from "./score";
 import { validateSpec } from "@/lib/draft/garment";
-import { DEFAULT_ENGINE_ID } from "@/lib/draft/engine/capability";
-import { getEngine } from "@/lib/draft/engine/registry";
+import { MOLDAI_CAPABILITY } from "@/lib/draft/engine/capability";
 import { SIZE_TABLE } from "@/lib/measurements";
 import { t } from "@/lib/i18n/test-translate";
 import type { AiDecision } from "@/lib/ai/decision";
 import type { GenerationCase, EditingCase } from "./types";
 
-const capability = getEngine(DEFAULT_ENGINE_ID).capability;
+const capability = MOLDAI_CAPABILITY;
 
 function decisionFor(spec: ReturnType<typeof validateSpec>): AiDecision {
   return { decision: "apply", spec, assistantMessage: "ok" };
@@ -117,16 +116,12 @@ describe("scoreEditing", () => {
 describe("draftSucceeds", () => {
   it("is true for a spec the engine can draft with no seam conflict", () => {
     const spec = validateSpec({ type: "tshirt", gender: "male" });
-    expect(
-      draftSucceeds(DEFAULT_ENGINE_ID, capability, spec, SIZE_TABLE.M, t),
-    ).toBe(true);
+    expect(draftSucceeds(capability, spec, SIZE_TABLE.M, t)).toBe(true);
   });
 
   it("is false for a garment type the engine doesn't support", () => {
     const spec = validateSpec({ type: "hoodie" });
-    expect(
-      draftSucceeds(DEFAULT_ENGINE_ID, capability, spec, SIZE_TABLE.M, t),
-    ).toBe(false);
+    expect(draftSucceeds(capability, spec, SIZE_TABLE.M, t)).toBe(false);
   });
 });
 

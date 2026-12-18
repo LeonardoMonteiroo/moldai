@@ -74,7 +74,7 @@ export function PageHeader({
   ];
 
   return (
-    <header className="bg-surface border-border relative flex items-center gap-4 border-b px-[18px] py-3 max-lg:flex-wrap max-lg:gap-2 max-lg:p-2">
+    <header className="bg-surface border-border relative flex items-center gap-4 border-b px-4 py-2 max-lg:flex-wrap max-lg:gap-2 max-lg:p-2">
       <div className={title ? "hidden lg:contents" : "contents"}>
         <Wordmark />
       </div>
@@ -109,7 +109,9 @@ export function PageHeader({
         // dashboard is left with landmarks only and no h1, which the issue
         // explicitly allows.
         <div className="flex min-w-0 flex-col gap-px max-lg:flex-1">
-          <h1 className="text-control truncate font-semibold">{title}</h1>
+          <h1 className="font-display text-body truncate font-semibold">
+            {title}
+          </h1>
           {subtitle && (
             <span className="text-muted text-meta truncate">{subtitle}</span>
           )}
@@ -122,7 +124,7 @@ export function PageHeader({
         // chip -- not the two-line block-plus-full-width-bar-plus-separate-
         // button this used to render (visibly heavier than the design, and
         // the sole reason PageHeader diverged from it).
-        <div className="border-border bg-surface-alt rounded-pill flex h-[30px] items-center gap-2 border py-0 pr-1 pl-[11px]">
+        <div className="border-border bg-paper flex h-[30px] items-center gap-2 rounded-md border py-0 pr-1 pl-[11px]">
           <span className="text-muted-2 text-meta whitespace-nowrap tabular-nums">
             {t("creditsLabel", {
               planLabel: tPlan(`plans.${credits.plan}.name`),

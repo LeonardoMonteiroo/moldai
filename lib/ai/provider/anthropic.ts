@@ -89,7 +89,7 @@ export function buildRequestParams(
     max_tokens: maxTokens,
     // A 1h TTL trades a slightly pricier cache write for staying warm
     // across the app's full request volume rather than expiring every 5
-    // minutes (lib/ai/prompt.ts's staticSectionsFor is byte-identical
+    // minutes (lib/ai/prompt.ts's STATIC_SECTIONS is byte-identical
     // across every request using the same engine).
     system: [
       {

@@ -27,8 +27,7 @@ import {
   applyGarmentSpec,
 } from "../lib/editor/state";
 import { SIZE_TABLE, SIZE_TABLE_MALE } from "../lib/measurements";
-import { DEFAULT_ENGINE_ID } from "../lib/draft/engine/capability";
-import { getEngine } from "../lib/draft/engine/registry";
+import { MOLDAI_CAPABILITY } from "../lib/draft/engine/capability";
 import { getProvider } from "../lib/ai/provider/registry";
 import { t } from "../lib/i18n/test-translate";
 import { GENERATION_CASES, EDITING_CASES } from "../lib/ai/eval/fixtures";
@@ -139,7 +138,7 @@ function baseRowFor(gender: string | undefined) {
 }
 
 async function runGeneration(): Promise<GenerationResult[]> {
-  const capability = getEngine(DEFAULT_ENGINE_ID).capability;
+  const capability = MOLDAI_CAPABILITY;
   const cases = ARGS.only
     ? GENERATION_CASES.filter((c) => ARGS.only!.has(c.id))
     : GENERATION_CASES;
@@ -163,13 +162,7 @@ async function runGeneration(): Promise<GenerationResult[]> {
         telemetry: captureTelemetry,
       });
       const result = scoreGeneration(testCase, decision, (spec: GarmentSpec) =>
-        draftSucceeds(
-          DEFAULT_ENGINE_ID,
-          capability,
-          spec,
-          baseRowFor(spec.gender),
-          t,
-        ),
+        draftSucceeds(capability, spec, baseRowFor(spec.gender), t),
       );
       results.push(result);
       console.log(result.decisionPassed ? "ok" : "MISMATCH");

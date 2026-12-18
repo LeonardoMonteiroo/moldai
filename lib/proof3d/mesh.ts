@@ -1,7 +1,6 @@
 import type { Pattern } from "@/lib/types";
 import { Measurements, resolveMeasurements } from "@/lib/measurements";
 import { draftPiecesCm } from "@/lib/draft/engine/facade";
-import { engineFor } from "@/lib/draft/engine/capability";
 import {
   bbox,
   catmullRomSegments,
@@ -196,15 +195,7 @@ function scanHalfWidthAtY(outlineCm: Pt[], cx: number, yCm: number): number {
   return max;
 }
 
-// #254: the full horizontal extent (max x minus min x, never relative to an
-// assumed centre) of a piece's own boundary at height yCm -- unlike
-// scanHalfWidthAtY, this needs no `cx` at all, so it works for a panel drawn
-// anywhere in its own engine's coordinate frame (a moldai panel always drawn
-// with x>=0 from its own seam axis; a freesewing/Titan panel drawn in
-// whatever absolute coordinates that draft session happened to use). Used
-// only for a panel that is NOT mirrored about its own centre line (a
-// trousers leg quarter-panel), where "distance from an assumed axis" has no
-// meaning -- every other scan in this module keeps using scanHalfWidthAtY.
+// Use the horizontal extent so local coordinate offsets cancel out.
 function scanWidthAtY(outlineCm: Pt[], yCm: number): number {
   const EPS = 1e-6;
   let minX = Infinity;
@@ -229,11 +220,7 @@ function scanWidthAtY(outlineCm: Pt[], yCm: number): number {
   return maxX > minX ? maxX - minX : 0;
 }
 
-// #254: the deepest (largest-y, furthest-below-the-waist) point of a named
-// seamEdges range, in the piece's OWN local coordinate frame -- reading a
-// public seamEdges entry rather than assuming any particular engine's
-// coordinate convention (a moldai panel's own waist sits at local y=0; a
-// freesewing/Titan panel's does not). `to` may equal outlineCm.length (wraps
+// Use the deepest endpoint of the seam. An end equal to outlineCm.length wraps
 // to index 0), the same convention every drafter's own seamEdges already
 // uses. `waist`/`hem` are each a horizontal edge (both endpoints share one
 // y), so "deepest" and "midpoint" agree there -- but `rise` is the DIAGONAL
@@ -292,14 +279,7 @@ export function buildProofMesh(pattern: Pattern, t: Translate): ProofMesh {
     baseMeasurements,
     spec.measurementOverrides,
   );
-  // #267: the pattern's own FROZEN engine, never a fresh default -- see
-  // lib/draft/easeReport.ts's identical comment.
-  const pieces = draftPiecesCm(
-    engineFor(pattern.engine),
-    spec,
-    baseMeasurements,
-    t,
-  );
+  const pieces = draftPiecesCm(spec, baseMeasurements, t);
 
   const front = findByRole(pieces, "torso-front");
   const back = findByRole(pieces, "torso-back");
@@ -488,20 +468,7 @@ export function buildProofMesh(pattern: Pattern, t: Translate): ProofMesh {
     }
   }
 
-  // #254: a straight-leg trousers shell -- two mirrored legs, each stacked
-  // from its own front+back panel exactly like the body shell above stacks
-  // from body-front+body-back, just without that shell's own "double the
-  // half-width" step: a trouser panel is NOT mirrored about its own centre
-  // line the way a bodice panel is (lib/draft/trousers.ts's own doc), so its
-  // own full scanned width (scanWidthAtY, engine-agnostic -- see its own
-  // doc) already IS this leg's whole front (or back) contribution -- no
-  // further doubling. Heights (waist/rise/hem) are read off each panel's own
-  // public seamEdges, never assumed from a fixed coordinate convention like
-  // "the waist sits at local y=0" -- true for lib/draft/trousers.ts's own
-  // moldai panel, but NOT for the freesewing engine's own Titan-based panel,
-  // which starts its path at a different point (#254 code-review finding:
-  // the earlier y=0/centerXCm-bbox-fallback version produced a silently
-  // zero-girth freesewing trousers shell instead of a real one).
+  // Place two mirrored legs using measured panel widths and crotch depth.
   if (trouserFront && trouserBack) {
     const ptsF = flattenOutline(
       trouserFront.outlineCm,

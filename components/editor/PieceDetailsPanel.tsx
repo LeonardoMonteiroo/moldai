@@ -24,9 +24,7 @@ export function PieceDetailsPanel({
   const gradable = pattern.sizesPending.filter((s) => s !== pattern.baseSize);
 
   return (
-    // EDCH-03: top-[58px] clears the floating tab bar, the same reasoning
-    // as ConflictInfoCard (they share this corner, mutually exclusive).
-    <div className="bg-surface border-border rounded-card shadow-card absolute top-[58px] right-5 bottom-5 flex w-[230px] flex-col gap-[11px] border p-[14px]">
+    <div className="bg-surface flex flex-col gap-3 p-3">
       <div className="flex items-center">
         <span className="text-muted text-meta tracking-eyebrow font-semibold uppercase">
           {t("sectionLabel")}
@@ -57,9 +55,11 @@ export function PieceDetailsPanel({
         <div className="text-ui flex flex-col gap-2">
           {detailRows.map((row, i) => (
             <div key={row.label}>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-3">
                 <span className="text-muted">{row.label}</span>
-                <span className="font-medium">{row.value}</span>
+                <span className="text-right font-medium whitespace-nowrap">
+                  {row.value}
+                </span>
               </div>
               {i < detailRows.length - 1 && (
                 <div className="bg-line mt-2 h-px" />
@@ -79,7 +79,7 @@ export function PieceDetailsPanel({
           text, above a second button that just said "Graduar" -- two controls'
           worth of chrome for one action. */}
       <div>
-        <div className="text-meta flex gap-[5px]">
+        <div className="text-meta flex flex-wrap gap-[5px]">
           {pattern.sizes.map((size) => {
             const isBase = size === pattern.baseSize;
             const active = isBase || pattern.sizesApplied.includes(size);
@@ -107,7 +107,7 @@ export function PieceDetailsPanel({
       <Button
         variant="outline"
         size="sm"
-        className="w-full"
+        className="h-auto min-h-9 w-full py-2 whitespace-normal"
         // #31: graduating also guards against a double click double-billing
         // the account -- this action had no other in-flight signal (no
         // spinner, the panel isn't hidden the way it is during a

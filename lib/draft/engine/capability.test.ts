@@ -2,16 +2,10 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
-  ENGINE_IDS,
-  isEngineId,
-  DEFAULT_ENGINE_ID,
   MOLDAI_CAPABILITY,
-  FREESEWING_CAPABILITY,
   checkEngineSupport,
   hasPlacketOpening,
-  CAPABILITIES,
 } from "./capability";
-import { getEngine } from "./registry";
 import type { StyleEnums } from "./capability";
 import {
   TYPES,
@@ -31,40 +25,13 @@ import { MEASUREMENT_KEYS } from "@/lib/measurements";
 import { SIZE_TABLE } from "@/lib/measurements";
 import type { GarmentSpec } from "@/lib/types";
 
-describe("isEngineId", () => {
-  it("accepts every registered engine id", () => {
-    for (const id of ENGINE_IDS) expect(isEngineId(id)).toBe(true);
-  });
-
-  // #269: "freesewing" moved from "the unrecognised example" to a real,
-  // registered engine id -- "garmentcode" replaces it here (#269's own
-  // decision log declined registering it, so it names something this app
-  // genuinely does not recognise, the same role "freesewing" used to play).
-  it("rejects an unrecognised value -- the isPurchaseType precedent", () => {
-    expect(isEngineId("garmentcode")).toBe(false);
-    expect(isEngineId(undefined)).toBe(false);
-    expect(isEngineId(null)).toBe(false);
-    expect(isEngineId(42)).toBe(false);
-  });
-});
-
-describe("DEFAULT_ENGINE_ID", () => {
-  it("is a registered engine id", () => {
-    expect(isEngineId(DEFAULT_ENGINE_ID)).toBe(true);
-  });
-});
-
 // The safety net for keeping validateSpec app-level (lib/draft/garment.ts)
 // rather than engine-parameterized: every registered engine's declared
 // capability must be a subset of the app-level vocabulary, or validateSpec
 // could hand a legitimate app-level value to an engine whose own capability
 // disagrees with the very trust boundary that produced it.
 describe("every registered engine's capability is a subset of the app-level vocabulary", () => {
-  // #269: every registered engine, not just moldai -- freesewing was
-  // missing from this list entirely (a pre-existing gap this file's own
-  // ENGINE_IDS-driven tests below never caught, since this describe block
-  // built its own hardcoded array instead of iterating ENGINE_IDS).
-  const capabilities = [MOLDAI_CAPABILITY, FREESEWING_CAPABILITY];
+  const capabilities = [MOLDAI_CAPABILITY];
 
   for (const cap of capabilities) {
     describe(cap.id, () => {
@@ -370,20 +337,4 @@ describe("hasPlacketOpening (#344/#353)", () => {
     expect(hasPlacketOpening({ sleeve: "long", cuff: "none" })).toBe(false);
     expect(hasPlacketOpening({ sleeve: "long" })).toBe(false);
   });
-});
-
-// #353: CAPABILITIES is a second map from engine id to capability, kept
-// separate from registry.ts's ENGINES so a client component can read a
-// capability without pulling both drafting engines into its bundle. The
-// Record<EngineId, …> type forces a new engine into both, but nothing else
-// stops the two from disagreeing about WHICH capability an id names -- and
-// buildSpecParams would then filter a pattern's panel by the wrong engine's
-// field list. This pins them together.
-describe("CAPABILITIES agrees with the engine registry (#353)", () => {
-  it.each(ENGINE_IDS)(
-    "%s resolves to the registered engine's own capability",
-    (id) => {
-      expect(CAPABILITIES[id]).toBe(getEngine(id).capability);
-    },
-  );
 });

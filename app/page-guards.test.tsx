@@ -42,6 +42,7 @@ vi.mock("@/lib/db/users", () => ({
 vi.mock("@/lib/db/wallet", () => ({ loadWallet: vi.fn() }));
 vi.mock("@/lib/db/pattern", () => ({
   loadPattern: vi.fn(),
+  loadProductionWorkspace: vi.fn(),
   countPatternsForUser: vi.fn(async () => 0),
   countPatternsCreatedSince: vi.fn(async () => 0),
 }));
@@ -100,6 +101,9 @@ vi.mock("@/components/onboarding/OnboardingShell", () => ({
 }));
 vi.mock("@/components/editor/EditorShell", () => ({ EditorShell: () => null }));
 vi.mock("@/components/export/ExportShell", () => ({ ExportShell: () => null }));
+vi.mock("@/components/production/ProductionWorkspaceView", () => ({
+  ProductionWorkspaceView: () => null,
+}));
 vi.mock("@/components/versions/VersionsShell", () => ({
   VersionsShell: () => null,
 }));
@@ -113,7 +117,7 @@ vi.mock("@/components/landing/LandingPage", () => ({
 import { auth } from "@/auth";
 import { getUserById, getOnboardingStatus } from "@/lib/db/users";
 import { loadWallet } from "@/lib/db/wallet";
-import { loadPattern } from "@/lib/db/pattern";
+import { loadPattern, loadProductionWorkspace } from "@/lib/db/pattern";
 
 import Home, { generateMetadata as homeMetadata } from "./page";
 import SettingsPage, {
@@ -135,6 +139,7 @@ import PatternPage, {
 import PatternExportPage, {
   generateMetadata as exportMetadata,
 } from "./pattern/[id]/export/page";
+import PatternProductionPage from "./pattern/[id]/production/page";
 import PatternVersionsPage, {
   generateMetadata as versionsMetadata,
 } from "./pattern/[id]/versions/page";
@@ -191,6 +196,7 @@ interface PageCase {
   readsWallet?: boolean;
   /** Pattern-scoped: must redirect to ?missing=pattern when not owned. */
   readsPattern?: boolean;
+  readsProduction?: boolean;
   /**
    * Checks `session.user.email` only. True for /import alone, and correct
    * by need rather than an oversight: it reads no account-scoped data, so it
@@ -226,6 +232,13 @@ const GATED_PAGES: PageCase[] = [
     readsPattern: true,
   },
   {
+    route: "/pattern/[id]/production",
+    call: () =>
+      PatternProductionPage({ params: Promise.resolve({ id: "p1" }) }),
+    readsUser: true,
+    readsProduction: true,
+  },
+  {
     route: "/pattern/[id]/versions",
     call: () => PatternVersionsPage({ params: Promise.resolve({ id: "p1" }) }),
     readsUser: true,
@@ -242,6 +255,9 @@ function happyPath() {
   });
   vi.mocked(loadWallet).mockResolvedValue(WALLET);
   vi.mocked(loadPattern).mockResolvedValue(LOADED_PATTERN);
+  vi.mocked(loadProductionWorkspace).mockResolvedValue(
+    {} as NonNullable<Awaited<ReturnType<typeof loadProductionWorkspace>>>,
+  );
 }
 
 describe("app/**/page.tsx session guards", () => {
@@ -251,6 +267,7 @@ describe("app/**/page.tsx session guards", () => {
     vi.mocked(getOnboardingStatus).mockReset();
     vi.mocked(loadWallet).mockReset();
     vi.mocked(loadPattern).mockReset();
+    vi.mocked(loadProductionWorkspace).mockReset();
     happyPath();
   });
 
@@ -300,22 +317,30 @@ describe("app/**/page.tsx session guards", () => {
   // other accounts' pattern ids, which lib/db/pattern.ts's uniform null
   // exists to prevent.
   it.each(
-    GATED_PAGES.filter((p) => p.readsPattern).map((p) => [p.route, p] as const),
+    GATED_PAGES.filter((p) => p.readsPattern || p.readsProduction).map(
+      (p) => [p.route, p] as const,
+    ),
   )(
     "%s redirects to /?missing=pattern for a pattern that is gone or not owned",
     async (_route, page) => {
-      vi.mocked(loadPattern).mockResolvedValue(null);
+      vi.mocked(
+        page.readsProduction ? loadProductionWorkspace : loadPattern,
+      ).mockResolvedValue(null);
       expect(await redirectedTo(page.call)).toBe("/?missing=pattern");
     },
   );
 
   it.each(
-    GATED_PAGES.filter((p) => p.readsPattern).map((p) => [p.route, p] as const),
+    GATED_PAGES.filter((p) => p.readsPattern || p.readsProduction).map(
+      (p) => [p.route, p] as const,
+    ),
   )(
     "%s scopes the pattern read to the session's own user id",
     async (_route, page) => {
       await page.call();
-      expect(loadPattern).toHaveBeenCalledWith("p1", "u1");
+      expect(
+        page.readsProduction ? loadProductionWorkspace : loadPattern,
+      ).toHaveBeenCalledWith("p1", "u1");
     },
   );
 

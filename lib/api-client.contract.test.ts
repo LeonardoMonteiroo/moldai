@@ -3,6 +3,7 @@ import * as apiClient from "./api-client";
 import {
   ApiError,
   activateSizeChart,
+  analyzeProductionReference,
   changePassword,
   completeOnboarding,
   confirmPasswordReset,
@@ -15,7 +16,9 @@ import {
   deleteSloper,
   duplicateSizeChart,
   fetchPattern,
+  fetchProduction,
   generate,
+  generateProductionFlats,
   getAccountSummary,
   getExportPreset,
   getLedgerHistory,
@@ -34,6 +37,7 @@ import {
   resolveConflict,
   restoreVersion,
   saveExportPreset,
+  saveProduction,
   signUp,
   updateCutQuantities,
   updateProfile,
@@ -133,6 +137,62 @@ const SHAPE_CASES: ShapeCase[] = [
     name: "fetchPattern",
     call: () => fetchPattern("p1"),
     url: "/api/patterns/p1",
+  },
+  {
+    name: "fetchProduction",
+    call: () => fetchProduction("p1"),
+    url: "/api/patterns/p1/production",
+  },
+  {
+    name: "saveProduction",
+    call: () =>
+      saveProduction("p1", {
+        action: "sample",
+        revision: 2,
+        sample: {
+          issueId: "sample-issue",
+          stage: "Piloto",
+          size: "M",
+          notes: "",
+          measurements: [],
+          photos: [],
+        },
+      }),
+    url: "/api/patterns/p1/production",
+    method: "POST",
+    body: {
+      action: "sample",
+      revision: 2,
+      sample: {
+        issueId: "sample-issue",
+        stage: "Piloto",
+        size: "M",
+        notes: "",
+        measurements: [],
+        photos: [],
+      },
+    },
+  },
+  {
+    name: "analyzeProductionReference",
+    call: () =>
+      analyzeProductionReference("p1", {
+        mediaType: "image/jpeg",
+        base64: "/9j/AA==",
+      }),
+    url: "/api/patterns/p1/production/assist",
+    method: "POST",
+    body: {
+      action: "briefing",
+      image: { mediaType: "image/jpeg", base64: "/9j/AA==" },
+    },
+  },
+  {
+    name: "generateProductionFlats",
+    call: () => generateProductionFlats("p1", null, "Gola redonda"),
+    url: "/api/patterns/p1/production/assist",
+    method: "POST",
+    body: { action: "flats", briefing: null, notes: "Gola redonda" },
   },
   {
     name: "renamePattern",

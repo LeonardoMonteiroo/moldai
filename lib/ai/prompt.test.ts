@@ -4,7 +4,7 @@ import { join } from "node:path";
 import {
   buildSystem,
   buildDynamicSection,
-  staticSectionsFor,
+  STATIC_SECTIONS,
   COST_DESCRIPTIONS,
 } from "./prompt";
 import type { GarmentSpec, PatternState } from "@/lib/types";
@@ -24,9 +24,6 @@ import {
 import { MEASUREMENT_RANGES, SIZE_TABLE } from "@/lib/measurements";
 import { COSTS } from "@/lib/types";
 import { EXPORT_FORMATS } from "@/lib/export/formats";
-import { DEFAULT_ENGINE_ID } from "@/lib/draft/engine/capability";
-
-const STATIC_SECTIONS = staticSectionsFor(DEFAULT_ENGINE_ID);
 
 function state(pieces: number, spec?: object): PatternState {
   return {
@@ -70,7 +67,7 @@ describe("buildSystem", () => {
     );
   });
   it("quotes the validator's real bounds", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
+    const s = buildSystem(state(0), { answering: false });
     const a = STYLE_LIMITS.armholeDeepenCm;
     expect(s).toContain(`armholeDeepenCm: ${a.min}–${a.max} cm`);
     const b = MEASUREMENT_RANGES.bust;
@@ -78,9 +75,9 @@ describe("buildSystem", () => {
   });
 
   it("tells the model to clamp out-of-range values and say so", () => {
-    expect(
-      buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false }),
-    ).toContain("# Out-of-range values");
+    expect(buildSystem(state(0), { answering: false })).toContain(
+      "# Out-of-range values",
+    );
   });
 
   // #270: Design2GarmentCode's own vision prompt exists to stop the model
@@ -120,20 +117,20 @@ describe("buildSystem", () => {
   });
 
   it("blank pattern gets the from-scratch/underspecified rule", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
+    const s = buildSystem(state(0), { answering: false });
     expect(s).toContain("BLANK pattern");
     expect(s).not.toContain("already applied");
   });
 
   it("omits the import-reconstruction section when importContext is not given", () => {
-    expect(
-      buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false }),
-    ).not.toContain("Imported pattern reconstruction");
+    expect(buildSystem(state(0), { answering: false })).not.toContain(
+      "Imported pattern reconstruction",
+    );
   });
 
   it("adds an import-reconstruction section that embeds importContext verbatim", () => {
     const ctx = "Detected 2 piece(s) on the file's own cut-line layer(s).";
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), {
+    const s = buildSystem(state(0), {
       answering: false,
       importContext: ctx,
     });
@@ -142,7 +139,7 @@ describe("buildSystem", () => {
   });
 
   it("tells the model to trust measured data over its own visual read", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), {
+    const s = buildSystem(state(0), {
       answering: false,
       importContext: "some context",
     });
@@ -150,7 +147,7 @@ describe("buildSystem", () => {
   });
 
   it("existing spec gets the full-updated-spec rule and embeds the spec JSON", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(3, { type: "tshirt" }), {
+    const s = buildSystem(state(3, { type: "tshirt" }), {
       answering: false,
     });
     expect(s).toContain("already applied");
@@ -159,22 +156,20 @@ describe("buildSystem", () => {
   });
 
   it("answering adds the never-ask-again override", () => {
-    expect(
-      buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: true }),
-    ).toContain("Do NOT use decision=ask again");
-    expect(
-      buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false }),
-    ).not.toContain("Do NOT use decision=ask again");
+    expect(buildSystem(state(0), { answering: true })).toContain(
+      "Do NOT use decision=ask again",
+    );
+    expect(buildSystem(state(0), { answering: false })).not.toContain(
+      "Do NOT use decision=ask again",
+    );
   });
 
   it("embeds the size table", () => {
-    expect(
-      buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false }),
-    ).toContain('"bust":88');
+    expect(buildSystem(state(0), { answering: false })).toContain('"bust":88');
   });
 
   it("quotes the app's real credit costs, as human-readable descriptions", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
+    const s = buildSystem(state(0), { answering: false });
     for (const [label, cost] of COST_DESCRIPTIONS) {
       expect(s).toContain(`${label}: ${cost} credit`);
     }
@@ -185,7 +180,7 @@ describe("buildSystem", () => {
     // into a pt-BR answer instead of a translatable description. Guard
     // against any COSTS key shape (not just the ones that existed then)
     // leaking through unlabeled.
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
+    const s = buildSystem(state(0), { answering: false });
     for (const key of Object.keys(COSTS)) {
       expect(s).not.toContain(`- ${key}:`);
     }
@@ -224,21 +219,21 @@ describe("buildSystem", () => {
   });
 
   it("lists every export format the app can actually write", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
+    const s = buildSystem(state(0), { answering: false });
     for (const format of EXPORT_FORMATS) {
       expect(s).toContain(format);
     }
   });
 
   it("carries the knowledge sections and the explain policy", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
+    const s = buildSystem(state(0), { answering: false });
     expect(s).toContain("# Modeling knowledge");
     expect(s).toContain("# Product facts");
     expect(s).toContain("- explain:");
   });
 
   it("blank pattern answers a question instead of clarifying it", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
+    const s = buildSystem(state(0), { answering: false });
     expect(s).toContain("BLANK pattern");
     expect(s).toContain("a question still gets decision=explain");
   });
@@ -247,7 +242,7 @@ describe("buildSystem", () => {
   // class, not measurementOverrides -- inflating the recorded body
   // measurements to fake ease corrupts the frozen sizeTable snapshot.
   it("instructs the model to express fit via the fit class, never via measurementOverrides", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
+    const s = buildSystem(state(0), { answering: false });
     expect(s).toContain("fit (woven garments");
     expect(s).toContain("never by inflating measurementOverrides");
     expect(s).toContain("stretch (knit garments");
@@ -257,7 +252,7 @@ describe("buildSystem", () => {
   // constants the schema/validator use, and the model is told not to
   // silently substitute an unsupported shape.
   it("quotes the collar/cuff/waistband/frontClosure/pleats catalogs and tells the model not to silently substitute", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
+    const s = buildSystem(state(0), { answering: false });
     for (const v of COLLARS) expect(s).toContain(v);
     for (const v of CUFFS) expect(s).toContain(v);
     for (const v of WAISTBANDS) expect(s).toContain(v);
@@ -273,7 +268,7 @@ describe("buildSystem", () => {
   // sets baseSize (see the top-of-file `state()` helper), matching how
   // this file never asserts on the ease-report JSON's presence either.
   it("carries the assembly/sewing-order instruction and never-invent-a-step rule", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
+    const s = buildSystem(state(0), { answering: false });
     expect(s).toContain("# Assembly / sewing order");
     expect(s).toContain("assemblyOrder=true");
     expect(s).toContain("Never invent, skip, reorder, or merge a step");
@@ -312,7 +307,7 @@ describe("buildSystem", () => {
       chat: [],
       conflict: null,
     };
-    const s = buildSystem(DEFAULT_ENGINE_ID, withPieces, { answering: false });
+    const s = buildSystem(withPieces, { answering: false });
     expect(s).toContain("Assembly order (structured");
     expect(s).toContain('"steps":');
     expect(s).toContain('"hasConflict":false');
@@ -330,12 +325,12 @@ describe("buildSystem: the scoped-part section", () => {
   const HEADING = "# Scoped part";
 
   it("omits the section entirely when no partScope is given", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
+    const s = buildSystem(state(0), { answering: false });
     expect(s).not.toContain(HEADING);
   });
 
   it("names the scoped piece and instructs the model to leave other fields unchanged", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), {
+    const s = buildSystem(state(0), {
       answering: false,
       partScope: "Manga",
     });
@@ -368,7 +363,7 @@ describe("buildSystem: the fields-already-decided section", () => {
   };
 
   it("omits the section entirely when no formSpec is given", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), { answering: false });
+    const s = buildSystem(state(0), { answering: false });
     expect(s).not.toContain(HEADING);
   });
 
@@ -377,16 +372,16 @@ describe("buildSystem: the fields-already-decided section", () => {
   // still exactly the two parts joined, and adding a formSpec only appends.
   it("keeps buildSystem as STATIC_SECTIONS plus the dynamic section, unchanged", () => {
     const opts = { answering: false };
-    expect(buildSystem(DEFAULT_ENGINE_ID, state(0), opts)).toBe(
+    expect(buildSystem(state(0), opts)).toBe(
       `${STATIC_SECTIONS}\n\n${buildDynamicSection(state(0), opts)}`,
     );
   });
 
   it("appends the section without touching a byte of what came before", () => {
-    const withoutForm = buildSystem(DEFAULT_ENGINE_ID, state(0), {
+    const withoutForm = buildSystem(state(0), {
       answering: false,
     });
-    const withForm = buildSystem(DEFAULT_ENGINE_ID, state(0), {
+    const withForm = buildSystem(state(0), {
       answering: false,
       formSpec,
     });
@@ -397,7 +392,7 @@ describe("buildSystem: the fields-already-decided section", () => {
   });
 
   it("emits the section exactly once", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), {
+    const s = buildSystem(state(0), {
       answering: false,
       formSpec,
     });
@@ -405,7 +400,7 @@ describe("buildSystem: the fields-already-decided section", () => {
   });
 
   it("embeds the form spec as JSON verbatim", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), {
+    const s = buildSystem(state(0), {
       answering: false,
       formSpec,
     });
@@ -417,7 +412,7 @@ describe("buildSystem: the fields-already-decided section", () => {
   // minimally-filled form sends. The section has to read as the LATER
   // instruction, so assert the ordering, not just that both are present.
   it("comes after the blank-pattern ask instruction it overrides", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), {
+    const s = buildSystem(state(0), {
       answering: false,
       formSpec,
     });
@@ -428,7 +423,7 @@ describe("buildSystem: the fields-already-decided section", () => {
   });
 
   it("overrides that rule in words, preferring apply over ask", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), {
+    const s = buildSystem(state(0), {
       answering: false,
       formSpec,
     });
@@ -437,7 +432,7 @@ describe("buildSystem: the fields-already-decided section", () => {
   });
 
   it("tells the model not to ask about, and not to contradict, a listed field", () => {
-    const s = buildSystem(DEFAULT_ENGINE_ID, state(0), {
+    const s = buildSystem(state(0), {
       answering: false,
       formSpec,
     });
@@ -461,7 +456,7 @@ describe("buildSystem: the fields-already-decided section", () => {
 
 // #267: the Anthropic prompt cache's correctness depends on the SERIALIZED
 // BYTES of the static system block + tool schema being identical across
-// requests -- staticSectionsFor/toolFor are built eagerly, once per engine,
+// requests -- STATIC_SECTIONS/GARMENT_TOOL are built eagerly, once per engine,
 // specifically so a refactor here can't accidentally change a byte of that
 // cached prefix. No other test in this file (or schema.test.ts) would catch
 // a one-character change; every assertion here checks a substring or a
@@ -474,12 +469,10 @@ describe("buildSystem: the fields-already-decided section", () => {
 // refactor cannot change these bytes silently, not that they may never
 // change.
 describe("prompt-cache byte stability", () => {
-  it("staticSectionsFor + toolFor(moldai) hash to the pinned value", async () => {
+  it("STATIC_SECTIONS + GARMENT_TOOL(moldai) hash to the pinned value", async () => {
     const { createHash } = await import("node:crypto");
-    const { toolFor } = await import("./schema");
-    const bytes =
-      staticSectionsFor(DEFAULT_ENGINE_ID) +
-      JSON.stringify(toolFor(DEFAULT_ENGINE_ID));
+    const { GARMENT_TOOL } = await import("./schema");
+    const bytes = STATIC_SECTIONS + JSON.stringify(GARMENT_TOOL);
     const hash = createHash("sha256").update(bytes).digest("hex");
     // #262 + #252-follow-up: regenerated -- the "# Decision policy" ask
     // bullet (buildStaticSections) was rewritten so the model stops treating
@@ -528,7 +521,7 @@ describe("prompt-cache byte stability", () => {
     // comment), not a bug -- the eval harness (npm run eval:ai) is what
     // proves the behaviour is better, not this hash.
     expect(hash).toBe(
-      "ba6af358f8e3e72e8313c804c5aaf7b0bf93641395c9d72da1aa514c929ef7c9",
+      "4c103a734957c98f4cf3641d52511458ea6167a0be617f75d52cd6976dd45e75",
     );
   });
 });

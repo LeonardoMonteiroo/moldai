@@ -28,14 +28,7 @@ const cm = (v: number) => `${formatCm(v)} cm`;
 // constant deliberately leaves for whoever unifies bicep ease with the
 // bodice's.
 //
-// #132: a chart carries a real bicep girth, used directly (plus the same
-// wearing ease below). #269 promoted `bicep` to CORE (a FreeSewing design
-// requires it outright), so every base row is guaranteed to have one --
-// the proportion-of-bust approximation this used to fall back to
-// (upper-arm circumference roughly 30% of bust, a common quick-draft rule)
-// is unreachable now; lib/measurements.ts's SIZE_TABLE/SIZE_TABLE_MALE
-// still seed `bicep` with that exact figure (bust*0.3), so a default
-// account's drafted geometry is unchanged.
+// Add wearing ease to the chart’s upper-arm circumference.
 const WEARING_EASE_CM = { knit: 1.5, wovenFemale: 4, wovenMale: 5 };
 // How much longer the cap's own arc is than the armhole it eases into —
 // standard set-in-sleeve practice; a knit needs less because the fabric
@@ -192,8 +185,10 @@ export function draftSleeve(
   const measuredCapArcCm = capArcLengthCm(bicep, capH);
   const fittedArmholeLenCm = measuredCapArcCm - capEase;
 
-  const len =
+  const requestedLength =
     style.sleeve === "long" ? m.longSleeveLength : m.shortSleeveLength;
+  // The T-shirt chart measures from the shoulder, where the cap already starts.
+  const len = opts.knit ? Math.max(1, requestedLength - capH) : requestedLength;
   const hemHalf = (bicep / 2) * (style.sleeve === "long" ? 0.7 : 0.9);
   const { pts: capPts, cxTop } = capOutline(bicep, capH);
 

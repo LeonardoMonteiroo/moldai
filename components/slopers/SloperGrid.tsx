@@ -40,9 +40,9 @@ export function SloperGrid({ onUse }: { onUse: (id: string) => void }) {
 
   return (
     <ScrollArea fill className="min-h-0 flex-1">
-      <div className="flex min-h-full flex-col gap-4 p-[22px]">
+      <div className="flex min-h-full flex-col gap-6 p-4 sm:p-8">
         <div className="flex flex-col gap-px">
-          <span className="font-display text-display font-semibold">
+          <span className="studio-title">
             {t("countLabel", { count: slopers.length })}
           </span>
           <span className="text-muted text-meta">{t("subtitle")}</span>
@@ -100,7 +100,7 @@ export function SloperGrid({ onUse }: { onUse: (id: string) => void }) {
         )}
 
         {!isTrulyEmpty && !hasNoMatches && (
-          <div className="grid grid-cols-1 gap-[14px] sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {filtered.map((s) => (
               <SloperCard key={s.id} sloper={s} onUse={onUse} />
             ))}

@@ -521,7 +521,7 @@ export const DECLINE_PROMPTS: Record<string, string[]> = {
     "Preciso de um casaco de frio, forrado, pra usar por cima da roupa.",
     "Quero um sobretudo comprido, tipo casaco de inverno.",
   ],
-  "type-shirt-freesewing-only": [
+  "type-shirt": [
     "Quero uma camisa social masculina, com gola e botões, tipo camisa de trabalho.",
     "Faz uma camisa de manga longa com bolso no peito.",
   ],

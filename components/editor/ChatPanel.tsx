@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MessagesSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEditorStore, GENERATION_STEP_COUNT } from "@/lib/store";
 import type { PreparedAttachment } from "@/lib/editor/attachment";
@@ -13,10 +14,11 @@ import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 
-export function ChatPanel() {
+export function ChatPanel({ floating = false }: { floating?: boolean } = {}) {
   const t = useTranslations("ChatPanel");
   const chat = useEditorStore((s) => s.chat);
-  const hasPieces = useEditorStore((s) => Boolean(s.pattern?.pieces.length));
+  const pieces = useEditorStore((s) => s.pattern?.pieces);
+  const hasPieces = Boolean(pieces?.length);
   const conflict = useEditorStore((s) => s.conflict);
   const generationStatus = useEditorStore((s) => s.generationStatus);
   const generationStepIndex = useEditorStore((s) => s.generationStepIndex);
@@ -51,19 +53,52 @@ export function ChatPanel() {
   const tSteps = useTranslations("GeneratingOverlay");
 
   return (
-    <div className="bg-surface border-border flex min-h-0 w-full shrink-0 flex-col border-r lg:w-[312px]">
-      {/* No header bar: Editor.dc.html's chat column starts straight at the
-          first bubble. The old "CONVERSA / MoldAI v2 Pro" strip also stated a
-          capability that does not exist -- lib/billing/plans.ts marks
-          `modelV2Pro` as status "soon", and every plan drafts with
-          claude-sonnet-5, so the editor was claiming an unshipped model as
-          present fact on every screen. */}
+    <div
+      className={
+        floating
+          ? "bg-surface flex min-h-0 w-full flex-1 flex-col"
+          : "bg-surface border-border flex min-h-0 w-full shrink-0 flex-col border-l lg:order-last lg:w-[clamp(280px,22vw,328px)]"
+      }
+    >
+      {!floating && (
+        <h2 className="bg-surface-alt text-ui hidden items-center gap-2 px-4 py-3 font-semibold lg:flex">
+          <MessagesSquare aria-hidden size={16} />
+          {t("assistant")}
+        </h2>
+      )}
       <ScrollArea viewportRef={listRef} className="min-h-0 flex-1">
         {/* role="log" + polite: the AI's reply is the whole point of this
             screen, and its arrival was announced nowhere. "log" (rather than
             plain aria-live) tells assistive tech this is an append-only
             thread, so only the new turn is read out, not the whole history. */}
-        <div role="log" aria-live="polite" className="flex flex-col gap-3 p-4">
+        <div role="log" aria-live="polite" className="flex flex-col gap-5 p-5">
+          {!chat.length &&
+            !hasPieces &&
+            !conflict &&
+            generationStatus === "idle" && (
+              <div className="py-5">
+                <div
+                  aria-hidden
+                  className={
+                    floating
+                      ? "hidden"
+                      : "drafting-board rounded-item mb-6 h-28 w-full lg:hidden"
+                  }
+                />
+                <h2 className="studio-title">{t("emptyTitle")}</h2>
+                <p className="text-muted-2 text-control mt-3 leading-relaxed">
+                  {t("emptyHint")}
+                </p>
+              </div>
+            )}
+          {!chat.length &&
+            hasPieces &&
+            !conflict &&
+            generationStatus === "idle" && (
+              <p className="text-muted-2 text-control leading-relaxed">
+                {t("adjustHint")}
+              </p>
+            )}
           {chat.map((message, i) => (
             <ChatBubble
               key={message.id}
@@ -117,7 +152,7 @@ export function ChatPanel() {
       {/* Editor.dc.html:185: the composer sits on its own warm band, with the
           card inside it white -- the band used to be the same surface as the
           thread above, so the composer had no edge of its own. */}
-      <div className="border-border bg-surface-alt flex flex-col gap-[9px] border-t px-[14px] py-3">
+      <div className="border-border bg-paper flex flex-col gap-3 border-t p-4">
         {isGenerating ? (
           // Editor.dc.html:187-198: one card carrying the step label, the
           // credit cost, the bar, and Cancelar alone on the trailing row.

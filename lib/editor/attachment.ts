@@ -61,10 +61,11 @@ export type PrepareImageResult =
 function scaledSize(
   width: number,
   height: number,
+  maxEdge: number,
 ): { width: number; height: number } {
   const longEdge = Math.max(width, height);
-  if (longEdge <= MAX_ATTACHMENT_LONG_EDGE_PX) return { width, height };
-  const scale = MAX_ATTACHMENT_LONG_EDGE_PX / longEdge;
+  if (longEdge <= maxEdge) return { width, height };
+  const scale = maxEdge / longEdge;
   return {
     width: Math.max(1, Math.round(width * scale)),
     height: Math.max(1, Math.round(height * scale)),
@@ -137,14 +138,17 @@ async function canvasToBase64Jpeg(
  * propose_garment call. Never throws: every failure comes back as a
  * `{ error }` the composer resolves through the catalog.
  */
-export async function prepareImage(file: File): Promise<PrepareImageResult> {
+export async function prepareImage(
+  file: File,
+  maxEdge = MAX_ATTACHMENT_LONG_EDGE_PX,
+): Promise<PrepareImageResult> {
   if (!isImageMediaType(file.type)) return { error: "unsupported_type" };
   if (file.size > MAX_ATTACHMENT_SOURCE_BYTES) return { error: "too_large" };
 
   try {
     const source = await loadSource(file);
     const { width: srcW, height: srcH } = sourceSize(source);
-    const { width, height } = scaledSize(srcW, srcH);
+    const { width, height } = scaledSize(srcW, srcH, maxEdge);
     const image = source as CanvasImageSource;
 
     if (typeof OffscreenCanvas !== "undefined") {

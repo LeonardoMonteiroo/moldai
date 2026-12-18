@@ -1,6 +1,5 @@
 import { Pattern, Girth, FitClass } from "@/lib/types";
 import { draftPiecesCm, measureSeamGraph } from "./engine/facade";
-import { engineFor } from "./engine/capability";
 import {
   DraftedPiece,
   dartIntakeAtYCm,
@@ -130,15 +129,11 @@ export function buildEaseReport(
   const bodyRow = pattern.sizeTable?.[pattern.baseSize];
   if (!spec || !bodyRow || pattern.pieces.length === 0) return null;
 
-  // #267: the pattern's own FROZEN engine, never a fresh default -- a
-  // pattern drafted with a second engine must redraft with that same
-  // engine on every subsequent read, not silently fall back to moldai.
-  const engine = engineFor(pattern.engine);
   let pieces: DraftedPiece[];
   let seamGraph: ReturnType<typeof measureSeamGraph>;
   try {
-    pieces = draftPiecesCm(engine, spec, bodyRow, t);
-    seamGraph = measureSeamGraph(engine, spec, bodyRow, t);
+    pieces = draftPiecesCm(spec, bodyRow, t);
+    seamGraph = measureSeamGraph(spec, bodyRow, t);
   } catch {
     return null;
   }

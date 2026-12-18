@@ -30,7 +30,9 @@ import { MAX_PATTERN_NAME_LENGTH } from "@/lib/types";
 export function PatternCard({
   pattern,
   onOpen,
+  list = false,
 }: {
+  list?: boolean;
   pattern: PatternListItem;
   onOpen: (id: string) => void;
 }) {
@@ -51,13 +53,15 @@ export function PatternCard({
   };
 
   return (
-    <div className="border-border rounded-card group hover:border-olive relative flex flex-col gap-2 border bg-white p-[10px] transition-colors">
-      <div className="relative">
+    <div
+      className={`border-border rounded-card group hover:border-olive bg-surface relative flex gap-3 border transition-colors ${list ? "items-center p-2" : "flex-col p-3"}`}
+    >
+      <div className="static">
         <button
           type="button"
           onClick={() => onOpen(pattern.id)}
           aria-label={pattern.name}
-          className="bg-surface-alt rounded-item flex h-[128px] w-full items-center justify-center overflow-hidden"
+          className={`pattern-grid bg-paper rounded-item flex items-center justify-center overflow-hidden after:absolute after:inset-0 ${list ? "h-10 w-14" : "h-[180px] w-full"}`}
         >
           {pattern.garmentType ? (
             <span
@@ -75,7 +79,7 @@ export function PatternCard({
             persisted, and already drives this screen's own filter. A blank
             pattern has no type yet, so it carries no chip rather than an
             invented one. */}
-        {pattern.garmentType && (
+        {!list && pattern.garmentType && (
           <Badge
             variant="quiet"
             size="chip"
@@ -85,7 +89,7 @@ export function PatternCard({
           </Badge>
         )}
       </div>
-      <div className="flex items-start justify-between gap-1">
+      <div className="flex min-w-0 flex-1 items-start justify-between gap-1">
         {/* min-w-0 so the name can actually shrink inside the flex row --
             without it `truncate` has nothing to truncate against and a long
             name pushes the "⋯" menu off the tile. */}
@@ -93,20 +97,21 @@ export function PatternCard({
           <span className="text-control truncate font-semibold">
             {pattern.name}
           </span>
-          <span className="text-muted text-meta">
+          <span className="text-muted text-meta truncate">
+            {list &&
+              pattern.garmentType &&
+              tGarment(`garmentType.${pattern.garmentType}`) + " · "}
             {t("updatedLabel", { when: relativeTime(tf, pattern.updatedAt) })}
           </span>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            {/* Revealed on hover, but also on keyboard focus — otherwise the menu
-                is unreachable without a pointer. */}
             <Button
               variant="ghost"
               size="icon-sm"
               aria-label={t("menuAriaLabel")}
               title={t("menuAriaLabel")}
-              className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+              className="text-muted-2 relative"
             >
               <MoreHorizontalIcon />
             </Button>

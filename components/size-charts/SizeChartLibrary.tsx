@@ -75,11 +75,9 @@ export function SizeChartLibrary() {
     // only scrolling part, and a footer pinned to the panel's own bottom. It
     // used to be one flow whose `flex-1` spacer measured against the table
     // beside it, which is what pushed the footer off-screen.
-    <div className="border-border bg-paper flex w-full shrink-0 flex-col border-b lg:h-full lg:min-h-0 lg:w-[252px] lg:border-r lg:border-b-0">
-      <div className="flex flex-none flex-col gap-[3px] px-[18px] pt-[20px] pb-3">
-        <span className="font-display text-title font-semibold">
-          {t("title")}
-        </span>
+    <div className="border-border bg-surface flex w-full shrink-0 flex-col border-b lg:h-full lg:min-h-0 lg:w-[252px] lg:border-r lg:border-b-0">
+      <div className="flex flex-none flex-col gap-[3px] px-[18px] pt-7 pb-3">
+        <span className="studio-title">{t("title")}</span>
         <span className="text-muted text-meta text-pretty">
           {t("subtitle")}
         </span>

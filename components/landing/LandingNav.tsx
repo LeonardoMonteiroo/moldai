@@ -21,17 +21,6 @@ import { Wordmark } from "@/components/shared/Wordmark";
 // avatar/account menu here: that affordance already lives in PageHeader for
 // every screen inside the app.
 //
-// landing-page-design B7 (fluid island nav): this is no longer a full-width
-// bar. Closed, it is a floating glass pill detached from the top
-// (mt-6/mx-auto/w-max/rounded-full) that the page scrolls underneath. On a
-// narrow viewport the links collapse behind a hamburger whose two lines
-// ROTATE into an X rather than disappearing, and the menu opens as a
-// screen-filling backdrop-blur overlay whose links fade up staggered.
-//
-// The marketing surface is the one place in this repo that is genuinely
-// responsive: the authenticated app is desktop-only by design, but a public
-// landing page gets real phone traffic.
-
 const LINKS = [
   { key: "howItWorks", href: "/#how-it-works" },
   { key: "faq", href: "/#faq" },
@@ -73,10 +62,10 @@ export function LandingNav({ signedIn = false }: { signedIn?: boolean }) {
   }, [open]);
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-50 px-4">
+    <div className="border-border bg-paper relative z-50 border-b px-4">
       <nav
         aria-label={t("nav.label")}
-        className="border-border bg-surface/80 pointer-events-auto mx-auto mt-6 flex w-max max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border py-2 pr-2 pl-4 shadow-sm backdrop-blur-xl transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] sm:gap-3 sm:pl-6"
+        className="mx-auto flex max-w-[1160px] items-center justify-between gap-2 py-4 sm:px-6"
       >
         {/* Wordmark renders its own <Link href="/">, so it is NOT wrapped in
             a second one here -- nested anchors are invalid HTML and React
@@ -141,7 +130,7 @@ export function LandingNav({ signedIn = false }: { signedIn?: boolean }) {
           aria-expanded={open}
           aria-controls="landing-menu"
           onClick={() => setOpen((v) => !v)}
-          className="relative rounded-full md:hidden"
+          className="relative z-50 rounded-full md:hidden"
         >
           {/* B7: the two lines rotate and translate into a perfect X. They
               must never simply disappear, so both stay rendered and only
@@ -167,7 +156,7 @@ export function LandingNav({ signedIn = false }: { signedIn?: boolean }) {
       {open && (
         <div
           id="landing-menu"
-          className="pointer-events-auto fixed inset-0 z-40 flex flex-col items-center justify-center gap-2 bg-white/80 backdrop-blur-3xl md:hidden"
+          className="bg-paper pointer-events-auto fixed inset-0 z-40 flex flex-col items-center justify-center gap-2 md:hidden"
         >
           {LINKS.map(({ key, href }, i) => (
             <Link

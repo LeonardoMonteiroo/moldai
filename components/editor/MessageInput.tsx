@@ -104,13 +104,13 @@ export function MessageInput({
         placeholder={placeholder}
         className="max-h-[160px] min-h-0 resize-none border-0 bg-transparent p-0 shadow-none focus-visible:ring-0"
       />
-      <div className="mt-[10px] flex items-center gap-[6px]">
+      <div className="mt-[10px] flex items-center gap-1">
         <AttachmentChips
           attachments={attachments}
           onChange={onAttachmentsChange}
           onPreparingChange={setPreparingAttachment}
         />
-        <div className="flex-1" />
+
         <span className="text-muted text-meta whitespace-nowrap">
           {t("creditCost", { cost: COSTS.adjust })}
         </span>

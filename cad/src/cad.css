@@ -1,0 +1,1514 @@
+/* Molde editor ("CAD"). Measures follow the original editor: 42px top bar with 36px buttons,
+   an 86px tool panel on the left and a ~237px properties panel on the right (draggable 200–420px). */
+
+.cad-page {
+  --cad-bar: 42px;
+  --cad-tools: 86px;
+  --cad-inspector: 237px;
+  --cad-active: var(--mc-accent-surface);
+  --cad-line: var(--mc-border-soft);
+  /* The original's palette: page/panel background, section headers, borders, text. */
+  --cad-bg: var(--mc-surface-alt);
+  --cad-header: var(--mc-surface-soft);
+  --cad-border: var(--mc-border);
+  --cad-ink: var(--mc-text);
+  --cad-ink-soft: var(--mc-text-secondary);
+  --cad-panel-fill: var(--mc-surface-soft);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--cad-bg);
+  color: var(--cad-ink);
+  font-family: var(--mc-font-body);
+  font-size: 12px;
+  overflow: hidden;
+}
+
+.cad-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- Top bar ---- */
+
+.cad-topbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex: 0 0 var(--cad-bar);
+  height: var(--cad-bar);
+  padding: 0 8px;
+  gap: 8px;
+  background: var(--mc-surface);
+  border-bottom: 1px solid var(--cad-line);
+}
+
+.cad-topbar-scroll {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cad-topbar-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.cad-topbar-gap {
+  flex: 0 0 1px;
+  height: 20px;
+  margin: 0 5px;
+  background: var(--cad-line);
+}
+
+.cad-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  height: 36px;
+  margin-right: 6px;
+  border-radius: var(--mc-radius-small, 4px);
+  color: var(--mc-brand);
+}
+
+.cad-logo:hover {
+  background: var(--mc-surface-alt);
+}
+
+.cad-tool-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mc-text);
+  cursor: pointer;
+}
+
+.cad-tool-button:hover:not(:disabled) {
+  background: var(--mc-surface-alt);
+}
+
+.cad-tool-button:disabled {
+  color: var(--mc-text-disabled);
+  cursor: default;
+}
+
+.cad-tool-button-on,
+.cad-tool-button-on:hover:not(:disabled) {
+  background: var(--cad-active);
+  color: var(--mc-brand);
+}
+
+.cad-tool-button:focus-visible,
+.cad-action:focus-visible,
+.cad-section-header:focus-visible {
+  outline: 2px solid var(--mc-brand);
+  outline-offset: -2px;
+}
+
+.cad-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.cad-title-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 280px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mc-text);
+  font: 500 14px var(--mc-font-body);
+  cursor: pointer;
+}
+
+.cad-title-button:hover {
+  background: var(--mc-surface-alt);
+}
+
+.cad-title-button mc-cad-icon {
+  color: var(--mc-text-secondary);
+}
+
+.cad-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cad-title-input {
+  width: 240px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--mc-brand);
+  border-radius: 4px;
+  color: var(--mc-text);
+  font: 500 14px var(--mc-font-body);
+  outline: none;
+}
+
+.cad-topbar-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 1 1 0;
+}
+
+.cad-save-state {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: #2e9e5b;
+}
+
+.cad-save-failed {
+  color: #d63b3b;
+}
+
+.cad-save-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mc-text-disabled);
+  animation: cad-pulse 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes cad-pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+
+.cad-zoom {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cad-zoom select {
+  appearance: none;
+  height: 30px;
+  padding: 0 26px 0 10px;
+  border: 1px solid var(--mc-border);
+  border-radius: 4px;
+  background: var(--mc-surface);
+  color: var(--mc-text);
+  font: 500 13px var(--mc-font-body);
+  cursor: pointer;
+}
+
+.cad-zoom mc-cad-icon {
+  position: absolute;
+  right: 8px;
+  pointer-events: none;
+  color: var(--mc-text-secondary);
+}
+
+.cad-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mc-text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.cad-user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--mc-brand);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---- Body: tools | table | splitter | properties ---- */
+
+.cad-body {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  padding: 3px 0 3px 3px;
+  background: var(--cad-bg);
+}
+
+/* ---- Toolbox: 86px, two 36px columns at x = 10 and x = 46; ">>" widens it to 190px ---- */
+
+.cad-toolbox {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 var(--cad-tools);
+  width: var(--cad-tools);
+  margin-right: 3px;
+  padding: 0 0 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  background: var(--mc-surface);
+}
+
+.cad-toolbox-expanded {
+  --cad-tools: 244px;
+}
+
+.cad-toolbox-expand {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 14px;
+  padding: 0 0 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--cad-ink);
+  cursor: pointer;
+}
+
+.cad-toolbox-expand:hover {
+  color: var(--mc-brand);
+}
+
+.cad-toolbox-grid {
+  display: grid;
+  grid-template-columns: 36px 36px;
+  grid-auto-rows: 36px;
+  padding: 0 4px 0 10px;
+  margin: 0;
+}
+
+.cad-toolbox-select {
+  margin: 0 0 3px;
+}
+
+.cad-toolbox-grid-collapsed {
+  display: none;
+}
+
+.cad-toolbox .cad-tool-button {
+  color: var(--cad-ink);
+}
+
+.cad-toolbox .cad-tool-button-on {
+  background: var(--cad-active);
+  color: var(--mc-brand);
+}
+
+/* Encaixe tools without the module: grey, no hover, not clickable (the click is ignored in the component). */
+.cad-toolbox .cad-tool-button-locked,
+.cad-toolbox .cad-tool-button-locked:hover {
+  background: transparent;
+  color: var(--mc-text-disabled);
+  cursor: default;
+}
+
+.cad-section-header {
+  display: flex;
+  align-items: center;
+  /* Tight, so "Construção" fits in the 86px toolbox without being cut. */
+  gap: 2px;
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  padding: 0 4px 0 8px;
+  border: 0;
+  background: var(--cad-header);
+  color: var(--cad-ink);
+  font: 600 10px var(--mc-font-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cad-section-header:not(.cad-section-open) {
+  color: var(--cad-ink-soft);
+}
+
+.cad-section-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cad-section-count {
+  color: var(--cad-ink-soft);
+  font-weight: 400;
+}
+
+.cad-section-chevron {
+  flex: 0 0 auto;
+  color: var(--cad-ink-soft);
+}
+
+/* Expanded toolbox: one row per tool with icon, name and shortcut. */
+.cad-toolbox-expanded .cad-section-header {
+  height: 26px;
+  padding-left: 12px;
+}
+
+.cad-toolbox-expanded .cad-toolbox-grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 26px;
+  padding: 0 3px;
+}
+
+.cad-toolbox-expanded .cad-toolbox-tool {
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: 26px;
+  padding: 0 8px 0 20px;
+}
+
+.cad-toolbox-tool-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 12px var(--mc-font-body);
+  text-align: left;
+}
+
+.cad-toolbox-tool-key {
+  flex: 0 0 auto;
+  min-width: 10px;
+  color: var(--cad-ink-soft);
+  font: 400 11px var(--mc-font-body);
+  text-align: right;
+}
+
+.cad-toolbox-tip {
+  position: fixed;
+  z-index: 50;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--mc-tooltip-bg);
+  color: #fff;
+  font: 500 11px var(--mc-font-body);
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* ---- Table ---- */
+
+.cad-table {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--mc-surface);
+}
+
+.cad-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+}
+
+.cad-context-menu {
+  position: fixed;
+  z-index: 20;
+  min-width: min(180px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--cad-border);
+  border-radius: var(--mc-radius-small);
+  background: var(--cad-bg);
+  color: var(--cad-ink);
+  box-shadow: 0 4px 16px var(--mc-neutral-fill);
+}
+
+.cad-context-title {
+  padding: 5px 9px;
+  border-bottom: 1px solid var(--cad-border);
+  margin-bottom: 3px;
+  color: var(--cad-ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cad-context-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 9px;
+  border-radius: var(--mc-radius-small);
+  text-align: left;
+}
+
+.cad-context-menu button > [aria-hidden='true'] {
+  flex: none;
+}
+
+.cad-context-menu button:hover,
+.cad-context-menu button:focus {
+  outline: none;
+  background: var(--cad-active);
+}
+
+.cad-surface {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  cursor: default;
+}
+
+/* Rotacionar / Redimensionar: yellow squares on the corners of the selected panel. */
+.cad-transform-handle {
+  fill: #f2b705;
+  stroke: #fff;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.cad-surface[data-tool='rectangle'],
+.cad-surface[data-tool='ellipse'],
+.cad-surface[data-tool='line'],
+.cad-surface[data-tool='freehand'],
+.cad-surface[data-tool='measure'] {
+  cursor: crosshair;
+}
+
+.cad-surface[data-tool='text'] {
+  cursor: text;
+}
+
+.cad-surface.cad-panning {
+  cursor: grab;
+}
+
+.cad-grid-minor,
+.cad-grid-major {
+  fill: none;
+  stroke-width: 1;
+}
+
+.cad-grid-minor {
+  stroke: var(--mc-grid-faint);
+}
+
+.cad-grid-major {
+  stroke: var(--mc-grid-minor);
+}
+
+/* ---- Rulers: 20px bands over the top and left of the table ----
+   They let the pointer through, so clicks, drags and the wheel there still reach the table. */
+
+.cad-ruler {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--mc-surface);
+  pointer-events: none;
+}
+
+.cad-ruler-top {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 20px;
+  box-shadow: inset 0 -1px 0 var(--cad-border);
+}
+
+.cad-ruler-left {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 20px;
+  box-shadow: inset -1px 0 0 var(--cad-border);
+}
+
+.cad-ruler-corner {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 20px;
+  height: 20px;
+  background: var(--mc-surface);
+  box-shadow: inset -1px -1px 0 var(--cad-border);
+  pointer-events: none;
+}
+
+.cad-ruler-svg {
+  display: block;
+}
+
+.cad-ruler-ticks {
+  fill: none;
+  stroke: var(--mc-line-muted);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.cad-ruler-label {
+  fill: var(--cad-ink-soft);
+  font: 400 9px var(--mc-font-body);
+}
+
+.cad-ruler-cursor {
+  stroke: #e8a33a;
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+/* ---- Panels on the table ---- */
+
+/* Strokes stay the same width on screen at every zoom. */
+.cad-cut,
+.cad-allowance-line,
+.cad-size-line,
+.cad-ghost,
+.cad-fold,
+.cad-notch,
+.cad-grain,
+.cad-grain-head,
+.cad-edge-selected,
+.cad-control-line,
+.cad-midpoint,
+.cad-point,
+.cad-draft,
+.cad-draft-point,
+.cad-measure,
+.cad-guide,
+.cad-print-sheet-rect {
+  vector-effect: non-scaling-stroke;
+}
+
+/* The base panel uses a neutral outline. Hover and selection use the theme accent. */
+.cad-cut {
+  fill: var(--cad-panel-fill);
+  stroke: var(--mc-text-muted);
+  stroke-width: 1;
+  cursor: move;
+}
+
+.cad-panel:hover .cad-cut,
+.cad-panel-selected .cad-cut {
+  stroke: var(--mc-brand);
+}
+
+.cad-panel-selected .cad-cut {
+  fill: var(--cad-active);
+}
+
+/* Travar: reddish, and not clickable (children set their own pointer-events, so reset them all). */
+.cad-panel-locked .cad-cut {
+  fill: #fde8e8;
+  stroke: #d97b7b;
+  cursor: default;
+}
+
+.cad-panel-locked,
+.cad-panel-locked * {
+  pointer-events: none;
+}
+
+.cad-allowance-area {
+  fill: rgb(var(--mc-brand-rgb) / 0.16);
+  stroke: none;
+  pointer-events: none;
+}
+
+/* Other sizes; the colour comes from sizeLineColor (stroke attribute). */
+.cad-size-line {
+  fill: none;
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+/*
+ * The seam allowance (cutting line outside the base line), DASHED like the original. Its fill is transparent
+ * but painted, so the band between the two lines stays clickable and moves the panel like the base fill does.
+ */
+.cad-allowance-line {
+  fill: transparent;
+  stroke: var(--mc-text);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  cursor: move;
+}
+
+.cad-panel:hover .cad-allowance-line,
+.cad-panel-selected .cad-allowance-line {
+  stroke: var(--mc-brand);
+}
+
+.cad-panel-locked .cad-allowance-line {
+  stroke: #d97b7b;
+  cursor: default;
+}
+
+.cad-ghost {
+  fill: none;
+  stroke: var(--mc-brand);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+  opacity: 0.25;
+  pointer-events: none;
+}
+
+.cad-fold {
+  stroke: var(--mc-brand);
+  stroke-width: 2;
+  stroke-dasharray: 10 5;
+  pointer-events: none;
+}
+
+.cad-fold-label {
+  fill: var(--mc-brand);
+  font-family: var(--mc-font-body);
+  font-weight: 600;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.cad-notch {
+  stroke: var(--mc-text);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  cursor: pointer;
+}
+
+.cad-grain,
+.cad-grain-head {
+  fill: none;
+  stroke: var(--mc-brand);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+/* Name and "cortar" lines, in the panel's own size (cm), monospace as in the original. */
+.cad-label {
+  fill: var(--mc-brand);
+  font-family: Monaco, Menlo, monospace;
+  font-weight: 400;
+  text-anchor: start;
+  pointer-events: none;
+}
+
+.cad-lock-badge {
+  pointer-events: none;
+}
+
+.cad-lock-badge rect {
+  fill: #fff;
+  stroke: var(--cad-border);
+}
+
+.cad-lock-badge path {
+  fill: none;
+  stroke: var(--mc-text);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.cad-edge-hit {
+  fill: none;
+  stroke: transparent;
+  pointer-events: none;
+}
+
+.cad-edge-hit.cad-edge-active {
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.cad-edge-hit.cad-edge-active:hover {
+  stroke: rgb(var(--mc-brand-rgb) / 0.25);
+}
+
+.cad-edge-selected {
+  fill: none;
+  stroke: var(--mc-brand);
+  stroke-width: 4;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.cad-text {
+  fill: var(--cad-ink);
+  font-family: var(--mc-font-body);
+  cursor: move;
+}
+
+.cad-text-selected {
+  fill: var(--mc-brand);
+  text-decoration: underline;
+}
+
+/* Solid corner handles, hollow curve handles and accent-coloured selection. */
+.cad-point {
+  fill: var(--mc-text-muted);
+  stroke: var(--mc-text-muted);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.cad-point-smooth {
+  fill: #fff;
+}
+
+.cad-point-of-selected {
+  fill: var(--mc-brand);
+  stroke: var(--mc-brand);
+}
+
+.cad-point-of-selected.cad-point-smooth {
+  fill: #fff;
+}
+
+/* A point that moves between sizes (it has a Gradação) is red, as in the original. */
+.cad-point-graded,
+.cad-point-graded.cad-point-smooth,
+.cad-point-of-selected.cad-point-graded {
+  fill: #eb5757;
+  stroke: #eb5757;
+}
+
+.cad-notch-dot {
+  fill: var(--mc-text);
+  stroke: none;
+}
+
+.cad-notch-label {
+  fill: var(--mc-text);
+  stroke: none;
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+
+.cad-point-selected,
+.cad-point-selected.cad-point-smooth {
+  fill: var(--mc-brand);
+  stroke: var(--mc-brand-deep);
+}
+
+/* Invisible, larger square that the pointer grabs (easier on touch). */
+.cad-point-hit {
+  fill: transparent;
+  stroke: none;
+  cursor: grab;
+}
+
+.cad-control-line {
+  stroke: var(--mc-brand);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  pointer-events: none;
+}
+
+.cad-midpoint {
+  fill: #fff;
+  stroke: var(--mc-brand);
+  stroke-width: 1.5;
+  cursor: grab;
+}
+
+.cad-midpoint:hover {
+  fill: var(--mc-brand);
+}
+
+/* ---- Overlays: print sheets, guides, edge lengths ---- */
+
+.cad-print-sheet-rect {
+  fill: none;
+  stroke: var(--mc-line-faint);
+  stroke-width: 1;
+  stroke-dasharray: 8 6;
+  pointer-events: none;
+}
+
+.cad-guide {
+  fill: none;
+  stroke: var(--mc-brand);
+  stroke-width: 1;
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.cad-edge-measure {
+  fill: var(--mc-brand);
+  font-family: Monaco, Menlo, monospace;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* ---- Drawing in progress ---- */
+
+.cad-draft {
+  fill: rgb(var(--mc-brand-rgb) / 0.08);
+  stroke: var(--mc-brand);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  pointer-events: none;
+}
+
+.cad-draft-point {
+  fill: #fff;
+  stroke: var(--mc-brand);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.cad-measure {
+  stroke: #d6731a;
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.cad-measure-label {
+  fill: var(--cad-ink);
+  font-family: var(--mc-font-body);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.cad-coordinates {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--cad-ink-soft);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.cad-canvas-rulers .cad-coordinates {
+  left: 30px;
+}
+
+/* ---- Splitter between the table and the right sidebar (drag: 200–420px) ---- */
+
+.cad-splitter {
+  flex: 0 0 4px;
+  width: 4px;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+  outline: none;
+}
+
+.cad-splitter:hover,
+.cad-splitter:focus-visible,
+.cad-splitter:active {
+  background: var(--cad-border);
+}
+
+/* ---- Empty table ---- */
+
+.cad-empty {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(420px, calc(100% - 32px));
+  padding: 24px;
+  transform: translate(-50%, -50%);
+  border-radius: 12px;
+  background: var(--mc-surface);
+  box-shadow: var(--mc-menu-shadow);
+  text-align: center;
+}
+
+.cad-empty h2 {
+  margin: 0 0 6px;
+  font: 600 16px var(--mc-font-brand);
+}
+
+.cad-empty p {
+  margin: 0 0 16px;
+  color: var(--mc-text-secondary);
+  line-height: 1.45;
+}
+
+.cad-empty-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* ---- Properties panel ---- */
+
+.cad-inspector {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 var(--cad-inspector);
+  width: var(--cad-inspector);
+  min-width: 0;
+  min-height: 0;
+  background: var(--mc-surface);
+}
+
+.cad-inspector-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.cad-inspector-section {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--cad-line);
+}
+
+.cad-inspector-title {
+  margin: 0 0 10px;
+  font: 600 13px var(--mc-font-body);
+}
+
+.cad-tool-options {
+  background: var(--mc-surface-hover);
+}
+
+.cad-tool-hint,
+.cad-inspector-empty {
+  margin: 0;
+  color: var(--mc-text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.cad-tool-options .cad-field + .cad-tool-hint,
+.cad-tool-options .cad-field-row + .cad-tool-hint {
+  margin-top: 8px;
+}
+
+.cad-field {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.cad-field-label {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--mc-text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.cad-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.cad-field-box {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  border: 1px solid var(--mc-border);
+  border-radius: 4px;
+  background: var(--mc-surface);
+}
+
+.cad-field-box:focus-within,
+.cad-field-input:focus,
+.cad-field-text:focus {
+  border-color: var(--mc-brand);
+  outline: none;
+}
+
+.cad-field-box input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mc-text);
+  font: 13px var(--mc-font-body);
+  outline: none;
+}
+
+.cad-field-unit {
+  padding-right: 8px;
+  color: var(--mc-text-secondary);
+  font-size: 12px;
+}
+
+.cad-field-input,
+.cad-field-text {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--mc-border);
+  border-radius: 4px;
+  color: var(--mc-text);
+  font: 13px var(--mc-font-body);
+}
+
+.cad-field-input {
+  height: 30px;
+  padding: 0 8px;
+}
+
+.cad-field-text {
+  padding: 6px 8px;
+  resize: vertical;
+}
+
+.cad-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 4px 0 10px;
+  font-size: 12px;
+}
+
+.cad-stats dt {
+  color: var(--mc-text-secondary);
+}
+
+.cad-stats dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.cad-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cad-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--mc-border);
+  border-radius: 6px;
+  background: var(--mc-surface);
+  color: var(--mc-text);
+  font: 500 12px var(--mc-font-body);
+  cursor: pointer;
+}
+
+.cad-action:hover:not(:disabled) {
+  border-color: var(--mc-brand);
+  color: var(--mc-brand);
+}
+
+.cad-action:disabled {
+  color: var(--mc-text-disabled);
+  cursor: default;
+}
+
+.cad-action-danger:hover:not(:disabled) {
+  border-color: #d63b3b;
+  color: #d63b3b;
+}
+
+.cad-panel-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cad-panel-list-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mc-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.cad-panel-list-item:hover {
+  background: var(--mc-surface-alt);
+}
+
+.cad-panel-list-name {
+  font-weight: 500;
+}
+
+.cad-panel-list-meta {
+  color: var(--mc-text-secondary);
+  font-size: 11px;
+}
+
+.cad-link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mc-brand);
+  font: 500 12px var(--mc-font-body);
+  cursor: pointer;
+}
+
+.cad-measurements {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 8px;
+  margin-top: 10px;
+}
+
+.cad-help {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--cad-line);
+}
+
+.cad-help-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--mc-brand);
+  font: 500 13px var(--mc-font-body);
+  cursor: pointer;
+}
+
+.cad-shortcuts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0 14px 12px;
+  font-size: 11px;
+}
+
+.cad-shortcuts dt {
+  font-weight: 600;
+}
+
+.cad-shortcuts dd {
+  margin: 0;
+  color: var(--mc-text-secondary);
+}
+
+.cad-inspector-toggle {
+  display: none;
+}
+
+/* ---- Missing molde ---- */
+
+.cad-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 24px;
+  text-align: center;
+  color: var(--mc-brand);
+}
+
+.cad-missing h1 {
+  margin: 8px 0 0;
+  color: var(--mc-text);
+  font: 600 20px var(--mc-font-brand);
+}
+
+.cad-missing p {
+  margin: 0 0 12px;
+  color: var(--mc-text-secondary);
+}
+
+.mc-item-openable {
+  cursor: pointer;
+}
+
+.mc-item-name-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.mc-item-name-link:hover {
+  color: var(--mc-brand);
+  text-decoration: underline;
+}
+
+/* ---- Tablets: narrower properties panel ---- */
+
+@media (max-width: 991px) {
+  .cad-page {
+    --cad-inspector: 210px;
+  }
+
+  .cad-user-name {
+    display: none;
+  }
+}
+
+/* ---- Phones: tools in a strip at the bottom, properties in a sheet ---- */
+
+@media (max-width: 767px) {
+  .cad-topbar {
+    gap: 4px;
+    padding: 0 4px;
+  }
+
+  .cad-title {
+    display: none;
+  }
+
+  .cad-topbar-end {
+    flex: 0 0 auto;
+  }
+
+  .cad-user {
+    display: none;
+  }
+
+  /* The toolbox comes first in the page, so column-reverse puts it at the bottom as a strip. */
+  .cad-body {
+    flex-direction: column-reverse;
+    padding: 0;
+  }
+
+  .cad-toolbox,
+  .cad-toolbox-expanded {
+    --cad-tools: auto;
+    display: flex;
+    align-items: center;
+    flex: 0 0 52px;
+    width: auto;
+    min-width: 0;
+    height: 52px;
+    margin: 0;
+    padding: 0 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    border-top: 1px solid var(--cad-line);
+  }
+
+  .cad-toolbox-expand,
+  .cad-toolbox-tip,
+  .cad-toolbox-tool-name,
+  .cad-toolbox-tool-key,
+  .cad-splitter {
+    display: none;
+  }
+
+  /* Every tool is on the strip, collapsed sections included (the headers are not clickable here). */
+  .cad-toolbox-grid,
+  .cad-toolbox-grid-collapsed,
+  .cad-toolbox-expanded .cad-toolbox-grid {
+    display: flex;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cad-toolbox-expanded .cad-toolbox-tool {
+    justify-content: center;
+    width: 36px;
+    padding: 0;
+  }
+
+  /* On the strip the section headers become thin dividers between the tool groups. */
+  .cad-section-header,
+  .cad-toolbox-expanded .cad-section-header {
+    flex: 0 0 1px;
+    width: 1px;
+    height: 28px;
+    margin: 0 6px;
+    padding: 0;
+    overflow: hidden;
+    background: var(--cad-line);
+    font-size: 0;
+    pointer-events: none;
+  }
+
+  .cad-section-header > * {
+    display: none;
+  }
+
+  .cad-inspector {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 52px;
+    z-index: 4;
+    width: auto;
+    max-height: 60%;
+    border-left: 0;
+    border-top: 1px solid var(--cad-line);
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 -6px 24px rgb(var(--mc-ink-rgb) / 0.12);
+    transform: translateY(calc(100% + 60px));
+    transition: transform 0.2s ease;
+  }
+
+  .cad-inspector-open .cad-inspector {
+    transform: none;
+  }
+
+  .cad-inspector-toggle {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--mc-brand);
+    color: #fff;
+    font: 600 12px var(--mc-font-body);
+    box-shadow: var(--mc-menu-shadow);
+  }
+
+  .cad-empty-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- Modo escuro (user menu): dark table and toolbox, light lines ---- */
+
+.cad-dark {
+  --cad-bg: var(--mc-ed-dark-bg);
+  --cad-header: var(--mc-ed-dark-surface);
+  --cad-border: var(--mc-ed-dark-border);
+  --cad-ink: var(--mc-ed-dark-ink);
+  --cad-ink-soft: var(--mc-ed-dark-ink-soft);
+  --cad-panel-fill: var(--mc-ed-dark-surface);
+  --cad-active: var(--mc-ed-dark-active);
+}
+
+.cad-dark .cad-toolbox,
+.cad-dark .cad-table,
+.cad-dark .cad-ruler,
+.cad-dark .cad-ruler-corner {
+  background: var(--mc-ed-dark-deep);
+}
+
+.cad-dark .cad-grid-minor {
+  stroke: var(--mc-ed-dark-grid-minor);
+}
+
+.cad-dark .cad-grid-major {
+  stroke: var(--mc-ed-dark-grid-major);
+}
+
+.cad-dark .cad-cut {
+  stroke: var(--mc-ed-dark-ink-soft);
+}
+
+.cad-dark .cad-allowance-line,
+.cad-dark .cad-notch {
+  stroke: var(--mc-ed-dark-line);
+}
+
+.cad-dark .cad-label {
+  fill: var(--mc-ed-dark-label);
+}
+
+.cad-dark .cad-grain,
+.cad-dark .cad-grain-head {
+  stroke: var(--mc-ed-dark-grain);
+}
+
+.cad-dark .cad-edge-measure,
+.cad-dark .cad-measure-label {
+  stroke: var(--mc-ed-dark-deep);
+}
+
+.cad-dark .cad-coordinates {
+  background: rgb(var(--mc-ed-dark-deep-rgb) / 0.9);
+}
+
+/* ---- Printing: only the molde, in real centimetres ---- */
+
+.cad-print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 1cm;
+  }
+
+  .cad-page {
+    position: static;
+    display: block;
+    background: #fff;
+  }
+
+  .cad-page > :not(.cad-print-sheet) {
+    display: none !important;
+  }
+
+  .cad-print-sheet {
+    display: block;
+  }
+
+  .cad-print-sheet svg {
+    display: block;
+  }
+}
+
+/* "Aplicar pontilhado ao painel": the dashed allowance line becomes a dotted line (the base line stays continuous). */
+.cad-allowance-line.cad-allowance-dotted {
+  stroke-dasharray: 1 3;
+  stroke-linecap: round;
+}

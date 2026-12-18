@@ -6,7 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { LandingNav } from "./LandingNav";
 
 // The chrome both public screens share: the marketing type system, the
-// floating island nav, the skip link, and the page's own scroll region.
+// navigation bar, the skip link, and the page's own scroll region.
 // Two real consumers (LandingPage and PricingPage), which is what earns it
 // a component instead of being duplicated -- before this, /planos rebuilt
 // the same wrapper by hand.
@@ -17,20 +17,22 @@ import { LandingNav } from "./LandingNav";
 // named --text-* scale. See CLAUDE.md.
 //
 // Owns its own scroll region because app/layout.tsx's body is
-// `h-screen overflow-hidden` -- the SettingsShell ScrollArea precedent. The
-// nav is absolutely positioned over that region rather than sitting above
-// it, which is what lets the page scroll underneath a detached pill.
+// `h-screen overflow-hidden` -- the SettingsShell ScrollArea precedent. The navigation stays above the scrolling content.
 export function MarketingShell({
   children,
   signedIn = false,
+  className,
 }: {
   children: ReactNode;
   signedIn?: boolean;
+  className?: string;
 }) {
   const t = useTranslations("Landing");
 
   return (
-    <div className="font-marketing relative flex min-h-0 flex-1 flex-col">
+    <div
+      className={`font-marketing relative flex min-h-0 flex-1 flex-col ${className ?? ""}`}
+    >
       {/* B10: a keyboard user must be able to jump past the nav. Visible
           only once focused, but never display:none -- a hidden element is
           not focusable and the link would be unreachable. */}

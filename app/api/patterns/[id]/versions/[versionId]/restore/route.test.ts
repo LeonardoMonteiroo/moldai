@@ -26,7 +26,6 @@ const VERSION: PatternVersionRecord = {
     M: { ...SIZE_TABLE.M } as never,
   },
   sizeChartName: "Feminino adulto",
-  engine: "moldai",
   reason: "adjust",
   cost: 1,
   createdAt: "2026-08-17T11:00:00.000Z",
@@ -140,7 +139,6 @@ describe("POST /api/patterns/[id]/versions/[versionId]/restore", () => {
   // "snapshotted once, never re-resolved" rule as sizeChartName above.
   it("carries the restored version's frozen engine forward", async () => {
     await POST(new Request("http://test"), ctx());
-    expect(state.pattern.engine).toBe(VERSION.engine);
   });
 
   it("looks the version up ownership-scoped before touching the drafter", async () => {

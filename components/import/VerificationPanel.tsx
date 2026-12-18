@@ -9,23 +9,20 @@ import { useImportStore } from "@/lib/importStore";
 import { buildLayerPreview } from "@/lib/import/preview";
 import { renderPreviewImage } from "./renderPreviewImage";
 import { COSTS } from "@/lib/types";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { toCad } from "@/lib/import/toCad";
 import { lengthCandidate } from "@/lib/import/length";
 
-/**
- * What was found in the file, before anything is persisted, plus the real
- * "Importar molde" action (#238 follow-up): render the layer preview to an
- * image, attach it to a brand-new Pattern's first `generate` call alongside
- * measured piece data, and navigate to the result. See
- * docs/superpowers/specs/2026-08-28-dxf-import-pattern-creation-design.md
- * for why the created Pattern is an ordinary AI-drafted one, not a literal
- * trace of the file.
- */
+// Open the actual DXF geometry by default. Image reconstruction is optional.
 export function VerificationPanel() {
   const t = useTranslations("Import");
   const router = useRouter();
   const analysis = useImportStore((s) => s.analysis);
   const doc = useImportStore((s) => s.doc);
+  const roles = useImportStore((s) => s.roles);
+  const [scale, setScale] = useState("");
+  const [opening, setOpening] = useState(false);
+  const [failed, setFailed] = useState(false);
   const reset = useImportStore((s) => s.reset);
   const creating = useImportStore((s) => s.creating);
   const actionError = useImportStore((s) => s.actionError);
@@ -40,6 +37,41 @@ export function VerificationPanel() {
 
   if (!analysis || !doc) return null;
 
+  const unit = analysis.unitScaleToCm ?? Number(scale);
+  async function openCad() {
+    if (!doc || !analysis || opening) return;
+    setOpening(true);
+    setFailed(false);
+    try {
+      const names = Object.fromEntries(
+        pieces.map((piece, i) => {
+          const label = labels[piece.key]?.label ?? piece.suggestedLabel;
+          return [
+            piece.key,
+            labels[piece.key]?.customName?.trim() ||
+              (label && label !== "other"
+                ? t("pieceLabel." + label)
+                : t("cadPiece", { number: i + 1 })),
+          ];
+        }),
+      );
+      const document = toCad(doc, roles, names, unit);
+      const result = await fetch("/api/patterns/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: analysis.fileName.replace(/\.dxf$/i, ""),
+          document,
+        }),
+      });
+      if (!result.ok) throw new Error();
+      const { id } = await result.json();
+      router.push("/pattern/" + encodeURIComponent(id));
+    } catch {
+      setFailed(true);
+      setOpening(false);
+    }
+  }
   async function handleImport() {
     const confirmed = confirmation.current?.checked
       ? candidate?.spec
@@ -74,6 +106,40 @@ export function VerificationPanel() {
         ))}
       </ul>
       <div className="mt-auto flex flex-col gap-[10px] border-t pt-[14px]">
+        <p className="text-ui text-muted-2">{t("cadNote")}</p>
+        {analysis.unitScaleToCm === null && (
+          <label className="text-ui flex flex-col gap-1">
+            {t("cadUnit")}
+            <select
+              className="border-border bg-surface rounded-md border p-2"
+              value={scale}
+              onChange={(e) => setScale(e.target.value)}
+            >
+              <option value="">{t("chooseUnit")}</option>
+              <option value="0.1">mm</option>
+              <option value="1">cm</option>
+              <option value="2.54">pol</option>
+              <option value="100">m</option>
+            </select>
+          </label>
+        )}
+        {failed && (
+          <p role="alert" className="text-alert text-ui">
+            {t("cadError")}
+          </p>
+        )}
+        <Button
+          disabled={
+            !analysis.pieceCount ||
+            !unit ||
+            creating ||
+            opening ||
+            doc.truncated
+          }
+          onClick={openCad}
+        >
+          {opening ? t("cadOpening") : t("cadOpen")}
+        </Button>
         <p className="text-ui text-muted-2">{t("reconstructionNote")}</p>
         {candidate && (
           <label className="text-ui flex items-start gap-2">
@@ -108,18 +174,19 @@ export function VerificationPanel() {
           actionError !== "image_failed" && (
             <p className="text-ui text-amber-text">{t("createError")}</p>
           )}
-        <div className="flex items-center justify-between gap-[10px]">
+        <div className="flex flex-wrap items-center justify-between gap-[10px]">
           {credits && (
             <span className="text-meta text-muted">
               {t("balanceLabel", { balance: credits.balance })}
             </span>
           )}
-          <div className="ml-auto flex items-center gap-[10px]">
+          <div className="ml-auto flex flex-wrap items-center gap-[10px]">
             <Button variant="outline" onClick={reset}>
               {t("cancelButton")}
             </Button>
             <Button
-              disabled={analysis.pieceCount === 0 || creating}
+              variant="outline"
+              disabled={analysis.pieceCount === 0 || creating || opening}
               onClick={handleImport}
             >
               {creating

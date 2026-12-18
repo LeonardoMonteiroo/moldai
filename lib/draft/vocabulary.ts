@@ -36,18 +36,7 @@ import {
 // importer (lib/ai's prompt/schema, validateSpec, TechSheetTab, the
 // dashboard/sloper components) needed its import path changed by this move.
 
-// #269: "hoodie", "coat" and "shirt" are drafted by the freesewing engine
-// ONLY -- no moldai drafter exists for any of them (a raglan sleeve, a
-// 3-piece hood, ribbed cuffs/waistband for hoodie; a placket-front lined
-// jacket with a yoke, welt pocket and full lining for coat; a button-front
-// shirt with a two-piece placket, a yoke and a two-piece collar for shirt
-// -- constructions moldai's own body.ts/sleeve.ts have no equivalent for,
-// and building any of them from scratch was explicitly out of scope for
-// this registration). MOLDAI_CAPABILITY.types (capability.ts) deliberately
-// does NOT include any of these -- an honest, permanent gap, not a "later
-// phase" -- so they stay in this app-wide vocabulary (validateSpec must
-// still accept them as legitimate requests) while never being offered to
-// moldai's own draftAll (which throws if ever asked to draft any of them).
+// Keep unsupported requests distinct so validation never substitutes a blouse.
 export const TYPES: GarmentType[] = [
   "blouse",
   "dress",
@@ -175,8 +164,7 @@ export const ARMHOLE_DEEPEN_TOKENS = {
 // looseness TROUSER_DEFAULT_LENGTH_CM's own male default already accepts,
 // 104/116.0 = 89.7%). Every figure grades per size/gender exactly like any
 // other resolved trouserLengthCm, via gradedLengthCm against the row's own
-// waistToFloor (lib/draft/trousers.ts, lib/draft/engine/freesewing/designs/
-// trousers.ts) -- these are base-row anchors, not final drafted lengths.
+// waistToFloor. These are base-row anchors.
 export const TROUSER_LENGTH_TOKENS = {
   cropped: 75,
   ankle: 95,

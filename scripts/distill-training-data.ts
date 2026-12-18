@@ -45,11 +45,10 @@ import {
 } from "node:fs";
 import { resolve } from "node:path";
 import { proposeGarment } from "../lib/ai";
-import { staticSectionsFor, buildDynamicSection } from "../lib/ai/prompt";
+import { STATIC_SECTIONS, buildDynamicSection } from "../lib/ai/prompt";
 import { seedPatternState, addMessage } from "../lib/editor/state";
 import { SIZE_TABLE, SIZE_TABLE_MALE } from "../lib/measurements";
-import { DEFAULT_ENGINE_ID, engineFor } from "../lib/draft/engine/capability";
-import { getEngine } from "../lib/draft/engine/registry";
+import { MOLDAI_CAPABILITY } from "../lib/draft/engine/capability";
 import { draftSucceeds } from "../lib/ai/eval/score";
 import { t } from "../lib/i18n/test-translate";
 import type { PatternState, GarmentSpec, GarmentType } from "../lib/types";
@@ -168,7 +167,7 @@ async function main() {
       ` -- ${targets.length * 2} Anthropic calls.`,
   );
 
-  const capability = getEngine(DEFAULT_ENGINE_ID).capability;
+  const capability = MOLDAI_CAPABILITY;
   mkdirSync(resolve(__dirname, "../data/training"), { recursive: true });
   writeFileSync(OUTPUT_PATH, "");
 
@@ -190,7 +189,6 @@ async function main() {
         continue;
       }
       const ok = draftSucceeds(
-        DEFAULT_ENGINE_ID,
         capability,
         decision.spec,
         baseRowFor(decision.spec.gender ?? entry.gender),
@@ -200,9 +198,8 @@ async function main() {
         console.log("skip (draft failed)");
         continue;
       }
-      const engine = engineFor(state.pattern.engine);
       const system =
-        staticSectionsFor(engine) +
+        STATIC_SECTIONS +
         "\n\n" +
         buildDynamicSection(state, { answering: false });
       const pair: DistilledPair = {

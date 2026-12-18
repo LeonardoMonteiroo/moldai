@@ -6,11 +6,7 @@ import { buildProofMesh, flattenOutline, RING_SAMPLES } from "./mesh";
 import { TSHIRT_BASE_EASE_PCT } from "@/lib/draft/ease";
 import { DECORATION_CASES } from "@/lib/draft/fixtures";
 
-function pattern(
-  spec: GarmentSpec,
-  baseMeasurements = SIZE_TABLE.M,
-  engine?: string,
-): Pattern {
+function pattern(spec: GarmentSpec, baseMeasurements = SIZE_TABLE.M): Pattern {
   return {
     id: "p1",
     name: "Blusa",
@@ -23,7 +19,6 @@ function pattern(
     sizeTable: { M: baseMeasurements },
     pieces: [],
     spec,
-    engine,
   };
 }
 
@@ -413,94 +408,5 @@ describe("buildProofMesh -- trousers (#254)", () => {
     const mesh = buildProofMesh(pattern(trouserCases[0][1], SIZE_TABLE.M), t);
     expect(mesh.fit).toHaveLength(1);
     expect(mesh.fit[0].key).toBe("hip");
-  });
-});
-
-// #254 (code-review finding): findByRole reads placementCm.role, which only
-// the moldai drafters set at first -- the freesewing engine's own design
-// wrappers (lib/draft/engine/freesewing/designs/*.ts) happen to reuse the
-// EXACT SAME piece ids ("body-front"/"body-back"/"sleeve"/"skirt"/
-// "trouser-front"/"trouser-back") moldai's own drafters do, which is
-// precisely what made the OLD literal-id findPiece lookup work for a
-// freesewing-drafted pattern too, by coincidence rather than by declaration.
-// Switching to role-only matching without also updating those wrappers would
-// have silently regressed every freesewing-drafted tshirt/blouse/skirt/
-// trousers preview back to a bare, garment-less mannequin -- exactly the
-// "silently empty" failure #128/#254 exist to prevent. This suite proves the
-// freesewing engine's own pieces now declare the same roles.
-describe("buildProofMesh -- freesewing engine (#254 code-review finding)", () => {
-  const engine = "freesewing";
-
-  it("tshirt: a real body+sleeve shell, not an empty mannequin", () => {
-    const mesh = buildProofMesh(
-      pattern(
-        { type: "tshirt", gender: "male", measurementOverrides: {}, style: {} },
-        SIZE_TABLE_MALE.M,
-        engine,
-      ),
-      t,
-    );
-    expect(mesh.garment.some((s) => s.id === "body")).toBe(true);
-    expect(mesh.garment.some((s) => s.id === "sleeve")).toBe(true);
-    expect(mesh.fit.some((r) => r.key === "bust")).toBe(true);
-  });
-
-  it("blouse: a real body+sleeve shell, not an empty mannequin", () => {
-    const mesh = buildProofMesh(
-      pattern(
-        {
-          type: "blouse",
-          gender: "female",
-          measurementOverrides: {},
-          style: { neckline: "round", sleeve: "long" },
-        },
-        SIZE_TABLE.M,
-        engine,
-      ),
-      t,
-    );
-    expect(mesh.garment.some((s) => s.id === "body")).toBe(true);
-    expect(mesh.garment.some((s) => s.id === "sleeve")).toBe(true);
-  });
-
-  it("skirt: a real skirt shell, not an empty mannequin", () => {
-    const mesh = buildProofMesh(
-      pattern(
-        {
-          type: "skirt",
-          gender: "female",
-          measurementOverrides: {},
-          style: {},
-        },
-        SIZE_TABLE.M,
-        engine,
-      ),
-      t,
-    );
-    expect(mesh.garment.some((s) => s.id === "skirt")).toBe(true);
-  });
-
-  it("trousers: two real leg shells, not an empty mannequin", () => {
-    const mesh = buildProofMesh(
-      pattern(
-        {
-          type: "trousers",
-          gender: "female",
-          measurementOverrides: {},
-          style: {},
-        },
-        SIZE_TABLE.M,
-        engine,
-      ),
-      t,
-    );
-    const legShells = mesh.garment.filter((s) => s.id === "trousers");
-    expect(legShells).toHaveLength(2);
-    for (const shell of legShells) {
-      for (const ring of shell.rings) {
-        expect(Number.isFinite(ring.girthCm)).toBe(true);
-        expect(ring.girthCm).toBeGreaterThan(0);
-      }
-    }
   });
 });

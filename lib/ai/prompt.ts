@@ -15,13 +15,14 @@ import { buildEaseReport } from "@/lib/draft/easeReport";
 import { buildAssemblyOrder } from "@/lib/draft/assembly";
 import { TROUSER_DEFAULT_LENGTH_CM } from "@/lib/draft/trousers";
 import type { Translate } from "@/lib/i18n/translate";
-import { ENGINE_IDS, STYLE_ENUM_FIELDS } from "@/lib/draft/engine/capability";
+import {
+  MOLDAI_CAPABILITY,
+  STYLE_ENUM_FIELDS,
+} from "@/lib/draft/engine/capability";
 import type {
-  EngineId,
   EngineCapability,
   StyleEnums,
 } from "@/lib/draft/engine/capability";
-import { getEngine } from "@/lib/draft/engine/registry";
 
 const fmtRange = (r: { min: number; max: number }) => `${r.min}–${r.max} cm`;
 
@@ -37,18 +38,7 @@ const tokenLine = (table: Record<string, number>) =>
     .map(([token, cm]) => `${token} (${cm}cm)`)
     .join(" | ");
 
-// #269: a style-enum field's allowed values can now genuinely differ by
-// GarmentType within the SAME engine (EngineCapability.styleEnumsByType's
-// own doc comment: FreeSewing's blouse design can't draft a true short
-// sleeve, its tshirt design can) -- rendering one flat list, as before
-// #269, would tell the model "short" is valid for every type when the
-// validator (checkEngineSupport) would reject it for blouse specifically,
-// exactly the "never tell the model a range the validator does not
-// enforce" violation this file's own rule exists to prevent. Renders the
-// single shared list when every type that actually reads this field
-// (per styleFieldsByType) agrees, or a per-type breakdown when they
-// don't -- moldai's own values are uniform across every type today, so
-// this is a no-op for moldai's own rendered prompt.
+// Group enum values by the garment types that read the field.
 function styleEnumLine(
   capability: EngineCapability,
   field: keyof StyleEnums,
@@ -76,11 +66,6 @@ function styleEnumLine(
 // above for the GarmentSpec section itself), so this is a second USE of the
 // existing catalogs, never a second hand-written vocabulary.
 //
-// Skips a field entirely when styleEnumLine renders it empty -- true for
-// every field NO type of the active engine's capability declares support
-// for (e.g. freesewing's own capability supports only sleeve/skirt; asking
-// the model to check "collar ()" would name a part with no listed valid
-// value at all, not merely a narrower one).
 function garmentReadingPartsLine(capability: EngineCapability): string {
   return STYLE_ENUM_FIELDS.map((field) => {
     const values = styleEnumLine(capability, field);
@@ -137,7 +122,7 @@ const COST_LINES = COST_DESCRIPTIONS.map(
 // text behind an indirection buys nothing while only one engine exists.
 // Revisit if a second engine is ever registered.
 //
-// staticSectionsFor(id) below (built once per engine at module load, see
+// STATIC_SECTIONS(id) below (built once per engine at module load, see
 // its own comment) is what index.ts actually sends as its cache_control'd
 // system block: this text plus the propose_garment tool schema are
 // byte-identical across every user and every request FOR A GIVEN ENGINE (no
@@ -164,9 +149,14 @@ You are MoldAI's pattern-drafting engine. You receive natural-language requests 
 - gender: ${GENDERS.join(" | ")} — the measurement base. Infer from cues like "men's"/"women's" in any language; no cue -> female.
 - measurementOverrides: body measurements in cm that override the size table. Include ONLY what the request explicitly adjusts. Valid ranges:
 ${measurementLines(capability)}
-- style:
+- style: Use ONLY the fields listed for the selected type below. A descriptive token may replace its corresponding *Cm field. Omit inapplicable keys entirely, even when the user mentions an absence. Never pad the object with false, "none", zero or null. For example, a tshirt without darts omits darts, and a blouse or dress without a waistband omits waistband. Keep explicit negative choices on applicable fields, such as darts=false for a blouse or waistband="none" for a skirt. When editing, preserve existing applicable choices.
+${capability.types.map((type) => `  - ${type}: ${capability.styleFieldsByType[type].join(", ")}`).join("\n")}
+
+On a new draft, omit optional defaults the user did not specify. For example, do not infer stretch from "malha" alone. Omit cuff entirely unless sleeve is "long", including on edits. Never emit cuff="none" on a sleeveless or short-sleeved garment.
+
+Style field definitions:
   - neckline: ${styleEnumLine(capability, "neckline")}
-  - necklineDepthCm: ${fmtRange(capability.styleLimits.necklineDepthCm)}. Prefer necklineDepth instead (see below) unless the user states an exact cm depth.
+  - necklineDepthCm: ${fmtRange(capability.styleLimits.necklineDepthCm)}. This changes the front neckline only. The standard round T-shirt already has a deeper front neckline and a shallow back. If a brief only describes that front/back difference or says regular crew neck, leave BOTH necklineDepth and necklineDepthCm unset. Set a token only when the front neckline is specifically shallow/deep relative to the standard or the user requests a change to its depth. Use the numeric field only for an exact stated measure.
   - sleeve: ${styleEnumLine(capability, "sleeve")}
   - skirt (silhouette): ${styleEnumLine(capability, "skirt")}
   - skirtLengthCm: ${fmtRange(capability.styleLimits.skirtLengthCm)}. Prefer skirtLength instead (see below) unless the user states an exact cm length.
@@ -175,7 +165,7 @@ ${measurementLines(capability)}
   - armholeDeepenCm: ${fmtRange(capability.styleLimits.armholeDeepenCm)} — deepens the body's armhole; use when asked to increase/lower/deepen the armhole. It only affects the body, so the sleeve cap may stop matching and trigger a seam-conflict warning: that's expected, the user resolves it with the sleeve-fix action. Prefer armholeDeepen instead (see below) unless the user states an exact cm amount.
   - fit (woven garments — blouse/dress): ${styleEnumLine(capability, "fit")}. How loose the garment is drafted relative to the body. Default fitted. ALWAYS express a looser/tighter/closer-fitting request through this field — never by inflating measurementOverrides, which would corrupt the recorded body measurements instead of changing the garment's ease.
   - stretch (knit garments — tshirt): ${styleEnumLine(capability, "stretch")}. How much negative ease the fabric tolerates (a stretchier fabric can be drafted smaller than the body and still fit). Default none.
-  - collar (blouse/dress/tshirt): ${styleEnumLine(capability, "collar")}. "convertible" is a soft, foldable classic collar sized from the drafted neckline itself. "band" is a stand/mandarin collar — a straight-up band with NO folded-over fall, structurally different from convertible: it stands close to the throat, and the neckline it seats against is lowered slightly first so the stand isn't tight. "shirt" is the classic two-piece shirt/dress-shirt collar — a stand (the same construction as "band", sized from the same lowered neckline plus the button-stand width) with a separate fall (the "convertible" shape) sewn on top of it; use this for a genuine button-down/dress-shirt collar rather than "convertible" alone. No other collar shape (Peter Pan, notched) exists yet: if the request needs one of those, don't silently substitute one of the three built shapes — ask whether one is an acceptable stand-in, or decline/explain that it isn't built yet. Default none (unchanged shell), same as before this field existed.
+  - collar (blouse/dress/tshirt): ${styleEnumLine(capability, "collar")}. For a basic round-neck t-shirt, ribana/rib binding means collar="band": the engine drafts an actual folded stretch strip. The standard t-shirt defaults to that strip; use "none" only for an explicit request to omit it. For other garments, "band" means a stand/mandarin collar with a lowered neckline, not ribbing. "convertible" is a soft, foldable classic collar sized from the drafted neckline. "shirt" is the classic two-piece shirt collar with a stand and separate fall. Blouses/dresses default to none. For an unsupported collar shape, don't silently substitute or promise an undrafted piece. Ask or explain instead.
   - cuff (only meaningful with sleeve: long): ${styleEnumLine(capability, "cuff")}. "straight" is a plain straight cuff band with a simple placket, sized from the drafted sleeve hem. No shaped/contoured cuff or tower placket exists yet — same ask/decline rule as collar. Default none.
   - waistband (skirt and trousers only): ${styleEnumLine(capability, "waistband")}. "straight" is a plain straight band with a fixed closure overlap, sized from the drafted waist edge — the default for any skirt or trousers, since neither can be finished without one. No contoured or faced waistband exists yet. Set "none" only if the user explicitly asks for a raw/unfinished waist.
   - frontClosure (blouse only): ${styleEnumLine(capability, "frontClosure")}. "buttonStand" adds a button-stand strip sewn to the front bodice's own center-front edge, sized from the drafted opening — the only front-closure shape MoldAI drafts today. Not available for a dress or tshirt (a bodice sewn to a skirt, or a knit pullover) — treat a request for either like any other unsupported combination below. No button/buttonhole placement mark exists yet. Default none (unchanged, pullover-style front).
@@ -236,25 +226,8 @@ If the user asks for a value outside its valid range, set the nearest bound in t
 Write assistantMessage, any question labels/options, and garmentReading, in the natural language of the user's most recent message — mirror it exactly, never default to a fixed language. The one exception is a question's own \`options\` when \`field\` is set: those stay the catalog's own English tokens (see the ask policy above), never translated — the client localizes them, not you.`;
 }
 
-// #267: built EAGERLY, once per registered engine, at module load -- never
-// per-request. Correctness of Anthropic's prompt cache depends on the
-// serialized BYTES being identical across requests, not on object identity,
-// so a freshly-built-but-identical string would still hit; this eager build
-// is for provability and cost (avoiding a template re-evaluation on every
-// request), not because a lazy per-request build would be wrong. With one
-// registered engine there is exactly one string, so this is provably the
-// same bytes STATIC_SECTIONS used to be. staticSectionsFor's own pinned
-// sha256 test (prompt.test.ts) is what actually guards this — do not
-// "optimize" this back into a per-request build believing the hash test
-// requires it; it doesn't.
-export const STATIC_SECTIONS_BY_ENGINE: Record<EngineId, string> =
-  Object.fromEntries(
-    ENGINE_IDS.map((id) => [id, buildStaticSections(getEngine(id).capability)]),
-  ) as Record<EngineId, string>;
-
-export function staticSectionsFor(id: EngineId): string {
-  return STATIC_SECTIONS_BY_ENGINE[id];
-}
+// Reuse the same prompt bytes for every request.
+export const STATIC_SECTIONS = buildStaticSections(MOLDAI_CAPABILITY);
 
 // #137: buildEaseReport needs a Translate (draftPiecesCm/measureSeamGraph's
 // own signature, used elsewhere to resolve drafter-emitted display text)
@@ -422,15 +395,11 @@ export function buildDynamicSection(
   return lines.join("\n");
 }
 
-// Full system prompt as one string — staticSectionsFor(engine) +
+// Full system prompt as one string — STATIC_SECTIONS +
 // buildDynamicSection. Kept for callers that don't need the two parts
 // separately (prompt.test.ts). index.ts does NOT use this: it sends the two
 // parts as separate system blocks so only the static one carries
 // cache_control.
-export function buildSystem(
-  engine: EngineId,
-  state: PatternState,
-  opts: ProposeOptions,
-): string {
-  return `${staticSectionsFor(engine)}\n\n${buildDynamicSection(state, opts)}`;
+export function buildSystem(state: PatternState, opts: ProposeOptions): string {
+  return `${STATIC_SECTIONS}\n\n${buildDynamicSection(state, opts)}`;
 }

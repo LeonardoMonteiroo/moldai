@@ -54,14 +54,13 @@ import {
 import { anthropicProvider } from "../lib/ai/provider/anthropic";
 import type { LlmCallOptions } from "../lib/ai/provider/types";
 import { validateSpec } from "../lib/draft/garment";
-import { staticSectionsFor, buildDynamicSection } from "../lib/ai/prompt";
+import { STATIC_SECTIONS, buildDynamicSection } from "../lib/ai/prompt";
 import { buildHistory } from "../lib/ai/history";
-import { toolFor, parseRawToolInput } from "../lib/ai/schema";
+import { GARMENT_TOOL, parseRawToolInput } from "../lib/ai/schema";
 import { resolveDecision, type AiDecision } from "../lib/ai/decision";
 import { seedPatternState, addMessage } from "../lib/editor/state";
 import { SIZE_TABLE, SIZE_TABLE_MALE } from "../lib/measurements";
-import { DEFAULT_ENGINE_ID } from "../lib/draft/engine/capability";
-import { getEngine } from "../lib/draft/engine/registry";
+import { MOLDAI_CAPABILITY } from "../lib/draft/engine/capability";
 import { t } from "../lib/i18n/test-translate";
 import type {
   PatternState,
@@ -153,7 +152,7 @@ interface BuildResult {
 }
 
 function buildTasks(args: Args): BuildResult {
-  const capability = getEngine(DEFAULT_ENGINE_ID).capability;
+  const capability = MOLDAI_CAPABILITY;
   const allCombos = enumerateApplyCombinations(capability, {
     seed: args.seed,
   });
@@ -166,7 +165,6 @@ function buildTasks(args: Args): BuildResult {
   const combos = allCombos.filter((combo) => {
     const spec = validateSpec(specPayloadFor(combo));
     const ok = draftsCleanly(
-      DEFAULT_ENGINE_ID,
       capability,
       combo,
       spec,
@@ -261,13 +259,13 @@ function stateForTask(task: Task): PatternState {
 
 function optionsForTask(task: Task): { opts: LlmCallOptions; system: string } {
   const state = stateForTask(task);
-  const systemStatic = staticSectionsFor(DEFAULT_ENGINE_ID);
+  const systemStatic = STATIC_SECTIONS;
   const systemDynamic = buildDynamicSection(state, { answering: false });
   return {
     opts: {
       systemStatic,
       systemDynamic,
-      tool: toolFor(DEFAULT_ENGINE_ID),
+      tool: GARMENT_TOOL,
       toolChoice: "propose_garment",
       messages: buildHistory(state.chat),
       maxTokens: DEFAULT_MAX_TOKENS,
@@ -343,14 +341,13 @@ function scoreTask(
   task: Task,
   decision: AiDecision,
   system: string,
-  capability = getEngine(DEFAULT_ENGINE_ID).capability,
+  capability = MOLDAI_CAPABILITY,
 ): TrainingExample | null {
   if (task.kind === "apply") {
     const combo = task.combo!;
     if (decision.decision === "apply") {
       if (!fieldsAgree(combo, decision)) return null;
       const ok = draftsCleanly(
-        DEFAULT_ENGINE_ID,
         capability,
         combo,
         decision.spec,
@@ -489,7 +486,7 @@ const TYPE_NOUN_FOR_PROMPT: Record<GarmentType, string> = {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const capability = getEngine(DEFAULT_ENGINE_ID).capability;
+  const capability = MOLDAI_CAPABILITY;
 
   const allCombosForReport = enumerateApplyCombinations(capability, {
     seed: args.seed,

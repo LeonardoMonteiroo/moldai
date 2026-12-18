@@ -56,7 +56,7 @@ export interface Combination {
  * waistband, a lined/lapelled jacket) plus the three GarmentTypes this app's
  * own vocabulary (lib/draft/vocabulary.ts's TYPES) accepts as legitimate
  * requests but MOLDAI_CAPABILITY.types deliberately excludes (hoodie/coat/
- * shirt -- freesewing-only, no moldai drafter exists). `type: null` marks a
+ * shirt). `type: null` marks a
  * gap no supported garment type covers at all (a jacket, a hoodie: there is
  * no MOLDAI_CAPABILITY type to attach it to); a CONCRETE `type` marks a
  * shape/silhouette gap on a type the capability otherwise drafts fine, which
@@ -77,7 +77,7 @@ export interface DeclineCase {
 export const DECLINE_CASES: DeclineCase[] = [
   { key: "type-hoodie", type: null, reasonTag: "hoodie" },
   { key: "type-coat", type: null, reasonTag: "coat" },
-  { key: "type-shirt-freesewing-only", type: null, reasonTag: "shirt" },
+  { key: "type-shirt", type: null, reasonTag: "shirt" },
   { key: "collar-peterpan", type: "blouse", reasonTag: "peterPanCollar" },
   { key: "collar-peterpan-dress", type: "dress", reasonTag: "peterPanCollar" },
   { key: "trousers-cargo", type: "trousers", reasonTag: "cargoLeg" },

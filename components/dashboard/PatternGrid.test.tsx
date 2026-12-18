@@ -31,6 +31,22 @@ beforeEach(() => {
 });
 
 describe("PatternGrid", () => {
+  it("keeps patterns accessible in list view and links directly to import", async () => {
+    const user = userEvent.setup();
+    useDashboardStore.setState({ patterns: [PATTERN] });
+    const open = vi.fn();
+    renderWithIntl(<PatternGrid onOpen={open} onNewPattern={vi.fn()} />);
+    const list = screen.getByRole("button", {
+      name: ptBR.PatternGrid.listView,
+    });
+    await user.click(list);
+    expect(list).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: PATTERN.name }));
+    expect(open).toHaveBeenCalledWith(PATTERN.id);
+    expect(
+      screen.getByRole("link", { name: ptBR.PatternGrid.importCardLabel }),
+    ).toHaveAttribute("href", "/import");
+  });
   // #114: the truly-empty state (no patterns at all, as opposed to a
   // search/filter with no matches) is the one that offers a primary create
   // action -- the only "novo molde" affordance used to be the sidebar button,

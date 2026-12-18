@@ -1,11 +1,10 @@
 import type { GarmentSpec, GarmentStyle } from "@/lib/types";
 import {
-  CAPABILITIES,
+  MOLDAI_CAPABILITY,
   STYLE_ENUM_FIELDS,
   STYLE_LIMIT_FIELDS,
   unmetStyleRequirement,
   type CapabilityStyleField,
-  type EngineId,
 } from "@/lib/draft/engine/capability";
 
 /**
@@ -115,8 +114,7 @@ const PIECE_OWNED_FIELDS: ReadonlySet<string> = new Set<CapabilityStyleField>([
 // unmetStyleRequirement checkEngineSupport reports with, so the panel and the
 // chat notice can never disagree about what shaped nothing.
 /**
- * The style fields `spec` carries that `engineId` actually READS for
- * `spec.type`, in the order that engine declares them.
+ * Style fields read by Moldai for this garment in display order.
  *
  * Two filters, both deliberate:
  *
@@ -140,11 +138,8 @@ const PIECE_OWNED_FIELDS: ReadonlySet<string> = new Set<CapabilityStyleField>([
  *
  * Pure; never mutates `spec`.
  */
-export function buildSpecParams(
-  spec: GarmentSpec,
-  engineId: EngineId,
-): SpecParam[] {
-  const capability = CAPABILITIES[engineId];
+export function buildSpecParams(spec: GarmentSpec): SpecParam[] {
+  const capability = MOLDAI_CAPABILITY;
   const fields = capability.styleFieldsByType[spec.type];
   const out: SpecParam[] = [];
   for (const field of fields) {

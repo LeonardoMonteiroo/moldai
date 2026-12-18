@@ -1,6 +1,11 @@
 "use client";
 
-import { ChevronDownIcon, PanelRightIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  PanelRightIcon,
+  MessagesSquare,
+  SlidersHorizontal,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { EditorTab } from "@/lib/store";
 import { SizeLabel } from "@/lib/types";
@@ -70,6 +75,8 @@ function SizeSelector({
 }
 
 export function TabBar({
+  assistantOpen,
+  onAssistantChange,
   activeTab,
   baseSize,
   sizes,
@@ -80,6 +87,8 @@ export function TabBar({
   exportDisabled,
   exportTitle,
 }: {
+  assistantOpen?: boolean;
+  onAssistantChange?: (open: boolean) => void;
   activeTab: EditorTab;
   baseSize: SizeLabel;
   sizes: SizeLabel[];
@@ -94,27 +103,38 @@ export function TabBar({
   exportTitle?: string;
 }) {
   const t = useTranslations("TabBar");
+  const tools = useTranslations("ModelingTools");
   const tFooter = useTranslations("Footer");
   return (
-    // EDCH-01 / Editor.dc.html:452: a TRANSPARENT positioning row, not a bar.
-    // Each control below carries the design's own `.float-chrome` chip
-    // styling individually, so the canvas grid shows through between them --
-    // this row used to be one full-width translucent bar, which read as a
-    // solid white strip across the top of the canvas.
-    <div className="absolute inset-x-4 top-4 z-10 flex items-center gap-1 max-sm:inset-x-2 max-sm:top-2 max-sm:flex-wrap">
+    <div className="bg-surface border-border absolute inset-x-0 top-0 z-10 flex items-center gap-2 border-b p-2 max-md:flex-wrap max-md:gap-1 max-md:p-1">
       <TabsList
         className={cn(
           FLOAT_CHROME,
-          "rounded-btn h-8 max-sm:w-full max-sm:justify-start max-sm:overflow-x-auto max-sm:overflow-y-hidden max-sm:[&>button]:shrink-0 max-sm:[&>button]:px-1 max-sm:[&>button]:text-xs",
+          "rounded-btn h-8 max-md:w-full max-md:justify-start max-md:overflow-x-auto max-md:overflow-y-hidden max-md:[&>button]:shrink-0 max-md:[&>button]:px-1 max-md:[&>button]:text-xs",
         )}
       >
         {TAB_IDS.map((id) => (
-          <TabsTrigger key={id} value={id}>
+          <TabsTrigger
+            key={id}
+            value={id}
+            className="data-[state=active]:bg-olive data-[state=active]:text-olive-foreground"
+          >
             {t(TAB_LABEL_KEYS[id])}
           </TabsTrigger>
         ))}
       </TabsList>
       <div className="flex-1" />
+      {onAssistantChange && (
+        <Button
+          size="sm"
+          className="hidden lg:flex"
+          variant="outline"
+          onClick={() => onAssistantChange(!assistantOpen)}
+        >
+          {assistantOpen ? <SlidersHorizontal /> : <MessagesSquare />}
+          {assistantOpen ? tools("properties") : tools("assistant")}
+        </Button>
+      )}
       <SizeSelector baseSize={baseSize} sizes={sizes} />
       {activeTab === "pattern2d" && (
         <Button
@@ -126,10 +146,8 @@ export function TabBar({
           aria-pressed={detailsOpen}
           title={t("pieceDetailsButton")}
           className={cn(
-            // Only the resting (unpressed) chip is translucent white; the
-            // pressed one keeps `accent`'s own fill.
             detailsOpen ? FLOAT_CHROME_EDGE : FLOAT_CHROME,
-            "rounded-btn h-8 w-[30px]",
+            "rounded-btn h-8 w-[30px] lg:hidden",
           )}
         >
           <PanelRightIcon />

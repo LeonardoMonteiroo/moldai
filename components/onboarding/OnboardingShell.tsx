@@ -18,7 +18,7 @@ type Step = 1 | 2 | 3;
 // bundle rather than imported from lib/db/users.ts, which pulls in Prisma.
 const WORK_STYLES = ["patternmaker", "brand", "personal"] as const;
 type WorkStyle = (typeof WORK_STYLES)[number];
-type StartMode = "create" | "import";
+type StartMode = "manual" | "create" | "import";
 
 const SUGGESTIONS = [
   "suggestionBlouse",
@@ -49,7 +49,7 @@ export function OnboardingShell({ credits }: { credits: Credits }) {
 
   const [pendingId, setPendingId] = useState<string>();
   const [message, setMessage] = useState("");
-  const [startMode, setStartMode] = useState<StartMode>("create");
+  const [startMode, setStartMode] = useState<StartMode>("manual");
   const [submitting, setSubmitting] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
   const [skipping, setSkipping] = useState(false);
@@ -104,12 +104,16 @@ export function OnboardingShell({ credits }: { credits: Credits }) {
       return;
     }
     const trimmed = message.trim();
-    if (!trimmed || submitting) return;
+    if (startMode === "create" && !trimmed) return;
     setSubmitting(true);
     setGenError(null);
     try {
       const id = pendingId ?? (await api.createPattern()).id;
       setPendingId(id);
+      if (startMode === "manual") {
+        await finish(`/pattern/${id}`);
+        return;
+      }
       const result = await api.generate(id, trimmed);
       // Questions persist in the chat. Keep the choice of defaults and the
       // subsequent credit spend in the user's hands via the editor's ClarifyCard.
@@ -132,8 +136,8 @@ export function OnboardingShell({ credits }: { credits: Credits }) {
   }
 
   return (
-    <div className="bg-paper flex h-full justify-center overflow-y-auto px-4 py-8">
-      <div className="bg-surface border-border rounded-card shadow-card my-auto w-full max-w-[600px] border p-7">
+    <div className="studio-entry">
+      <div className="my-auto w-full max-w-[600px] px-6 py-10 sm:px-9">
         <Wordmark />
         <div className="mt-[18px] flex flex-col gap-[6px]">
           <span className="text-muted-2 text-meta tracking-eyebrow font-semibold uppercase">
@@ -297,9 +301,9 @@ export function OnboardingShell({ credits }: { credits: Credits }) {
             <div
               role="radiogroup"
               aria-label={t("step3.startModeLabel")}
-              className="grid gap-[10px] sm:grid-cols-2"
+              className="grid gap-[10px] sm:grid-cols-3"
             >
-              {(["create", "import"] as const).map((mode) => (
+              {(["manual", "import", "create"] as const).map((mode) => (
                 <label
                   key={mode}
                   className={
@@ -360,9 +364,7 @@ export function OnboardingShell({ credits }: { credits: Credits }) {
               </>
             )}
             {startMode === "import" && (
-              <p className="text-muted-2 text-ui">
-                {t("step3.importCost", { cost: COSTS.adjust })}
-              </p>
+              <p className="text-muted-2 text-ui">{t("step3.importCost")}</p>
             )}
             <Badge variant="notice" className="w-fit">
               {t("step3.creditsPill", { balance: credits.balance })}
@@ -400,7 +402,9 @@ export function OnboardingShell({ credits }: { credits: Credits }) {
                     ? t("step3.generatingButton")
                     : startMode === "import"
                       ? t("step3.importCta")
-                      : t("step3.generateCta", { cost: COSTS.adjust })}
+                      : startMode === "manual"
+                        ? t("step3.manualCta")
+                        : t("step3.generateCta", { cost: COSTS.adjust })}
                 </Button>
               </div>
             </div>

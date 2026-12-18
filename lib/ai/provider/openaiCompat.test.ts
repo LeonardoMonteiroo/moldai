@@ -92,6 +92,16 @@ describe("openaiCompatProvider.propose", () => {
     vi.stubGlobal("fetch", vi.fn());
   });
 
+  it("keeps an OpenRouter key away from the direct OpenAI endpoint", async () => {
+    delete process.env.LLM_PROVIDER;
+    process.env.OPENAI_BASE_URL = "https://api.openai.com/v1";
+    process.env.OPENAI_API_KEY = "sk-or-test";
+    await expect(openaiCompatProvider.propose(baseOpts())).rejects.toThrow(
+      "OPENAI_API_KEY contains an OpenRouter key",
+    );
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("returns the tool call's parsed arguments", async () => {
     vi.mocked(fetch).mockResolvedValue(
       jsonResponse(

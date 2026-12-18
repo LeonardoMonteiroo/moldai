@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "analytics": "dotenv -e .env.local -- tsx scripts/analytics.ts",
+    "build:cad": "node scripts/build-cad.mjs",
+    "predev": "npm run build:cad",
+    "prebuild": "npm run build:cad",
     "dev": "node --import ./scripts/local-openai.mjs node_modules/next/dist/bin/next dev",
     "start:local": "node --import ./scripts/local-openai.mjs node_modules/next/dist/bin/next start",
     "build": "next build",
@@ -19,7 +22,6 @@
     "docker:prod": "docker compose --env-file .env.local -f docker-compose.yml -f docker-compose.prod.yml up --build",
     "db:migrate": "dotenv -e .env.local -- prisma migrate dev",
     "cron:renew": "dotenv -e .env.local -- tsx scripts/cron-renew.ts",
-    "backfill:freesewing": "dotenv -e .env.local -- tsx scripts/backfill-freesewing-measurements.ts",
     "eval:ai": "dotenv -e .env.local -- node --import ./scripts/local-openai.mjs --import tsx scripts/ai-eval.ts",
     "benchmark:ai": "dotenv -e .env.local -- node --import ./scripts/local-openai.mjs --import tsx scripts/ai-benchmark.ts",
     "distill:ai": "dotenv -e .env.local -- tsx scripts/distill-training-data.ts",
@@ -43,16 +45,6 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.117.1",
     "@auth/prisma-adapter": "^2.11.3",
-    "@freesewing/config": "4.10.1",
-    "@freesewing/core": "4.10.1",
-    "@freesewing/diana": "4.10.1",
-    "@freesewing/hugo": "4.10.1",
-    "@freesewing/jett": "4.10.1",
-    "@freesewing/plugin-transform": "4.10.1",
-    "@freesewing/sandy": "4.10.1",
-    "@freesewing/simon": "4.10.1",
-    "@freesewing/teagan": "4.10.1",
-    "@freesewing/titan": "4.10.1",
     "@prisma/client": "^6.19.3",
     "@sentry/nextjs": "^10.73.0",
     "bcryptjs": "^3.0.3",
@@ -77,7 +69,6 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
-    "@freesewing/models": "4.10.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^7.0.1",

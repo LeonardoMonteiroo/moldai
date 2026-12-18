@@ -21,8 +21,8 @@ export function TaglineSection() {
 
   return (
     <section className="border-border bg-paper border-t border-b">
-      <div className="mx-auto max-w-[1160px] px-4 py-24 sm:px-6">
-        <p className="max-w-[680px] text-4xl font-semibold text-balance sm:text-5xl">
+      <div className="mx-auto max-w-[1160px] px-4 py-16 sm:px-6">
+        <p className="max-w-[680px] text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
           {LINES.map((key) => (
             <span key={key} className="block">
               <LitWords text={t(`tagline.${key}`)} />

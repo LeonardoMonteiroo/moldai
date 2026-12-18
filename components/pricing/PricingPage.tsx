@@ -57,7 +57,7 @@ export function PricingPage({
   return (
     <MarketingShell signedIn={signedIn}>
       <section className="border-border bg-paper border-b">
-        <div className="mx-auto flex max-w-[1160px] flex-wrap items-end gap-8 px-4 pt-24 pb-12 sm:px-6">
+        <div className="mx-auto flex max-w-[1160px] flex-col items-start gap-8 px-4 py-12 sm:px-6 lg:flex-row lg:items-end">
           <Reveal className="flex min-w-0 flex-1 flex-col gap-3">
             <span className="text-olive tracking-eyebrow text-sm font-semibold uppercase">
               {t("title")}
@@ -97,11 +97,11 @@ export function PricingPage({
       </section>
 
       <section className="bg-surface">
-        <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-12 px-4 py-24 sm:px-6">
+        <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-10 px-4 py-12 sm:px-6">
           <div className="flex flex-wrap items-stretch gap-6">
             <FreeCard signedIn={signedIn} currentPlan={currentPlan} />
 
-            <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="grid min-w-0 flex-1 grid-cols-1 gap-4 md:grid-cols-3">
               {PAID_PLAN_IDS.map((id, i) => {
                 const monthly = PLAN_PRICE_CENTS[id];
                 const price =
@@ -117,8 +117,8 @@ export function PricingPage({
                     delayMs={i * 60}
                     className={
                       isFeatured
-                        ? "border-olive shadow-plan bg-surface flex flex-col gap-3 rounded-2xl border-2 p-4"
-                        : "border-border bg-surface flex flex-col gap-3 rounded-2xl border p-4"
+                        ? "border-olive shadow-plan bg-surface rounded-card flex flex-col gap-3 border-2 p-4"
+                        : "border-border bg-surface rounded-card flex flex-col gap-3 border p-4"
                     }
                   >
                     <div className="flex items-center gap-2">
@@ -253,7 +253,7 @@ function FreeCard({
   const isCurrent = currentPlan === "free";
 
   return (
-    <Reveal className="border-olive bg-olive-tint flex w-full flex-none flex-col gap-3 rounded-2xl border-2 p-6 sm:w-[260px]">
+    <Reveal className="border-olive bg-olive-tint rounded-card flex w-full flex-none flex-col gap-3 border-2 p-6 xl:w-[260px]">
       <span className="text-olive tracking-eyebrow text-sm font-semibold uppercase">
         {tPlan("plans.free.name")}
       </span>
@@ -293,7 +293,7 @@ function FreeCard({
 
 function CostTile({ value, label }: { value: number; label: string }) {
   return (
-    <div className="border-border bg-surface flex flex-col gap-1 rounded-2xl border p-4">
+    <div className="border-border bg-surface rounded-card flex flex-col gap-1 border p-4">
       <span className="text-3xl font-semibold">{value}</span>
       <span className="text-muted-2 text-sm">{label}</span>
     </div>

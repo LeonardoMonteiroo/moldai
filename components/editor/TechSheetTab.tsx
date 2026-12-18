@@ -7,7 +7,6 @@ import {
   type EaseReport,
 } from "@/lib/draft/easeReport";
 import { formatCm as cm, formatPct } from "@/lib/format";
-import { engineFor } from "@/lib/draft/engine/capability";
 import {
   buildSpecParams,
   STYLE_VALUE_CATALOG,
@@ -54,9 +53,7 @@ export function TechSheetTab({ pattern }: { pattern: Pattern }) {
   // gate the caimento/tecido chip: styleFieldsByType already lists `fit` only
   // for blouse/dress and `stretch` only for tshirt, so #125's rule is now
   // structural rather than restated here.
-  const specParams = pattern.spec
-    ? buildSpecParams(pattern.spec, engineFor(pattern.engine))
-    : [];
+  const specParams = pattern.spec ? buildSpecParams(pattern.spec) : [];
 
   // #137: the drafted-ease report -- finished garment girth vs. the frozen
   // sizeTable row it was drafted from, measured off the actual geometry
@@ -100,17 +97,6 @@ export function TechSheetTab({ pattern }: { pattern: Pattern }) {
             {pattern.sizeChartName && (
               <Chip label={t("chipSizeChart")} value={pattern.sizeChartName} />
             )}
-            {/* #267: the frozen choice, made visible -- with one engine and
-                no picker, this chip is the only place EngineId reaches a
-                screen at all. Catalog lookup keyed by the enum value, never
-                a hand-written label map. Always renders (even for a pattern
-                predating the freeze, which resolves through engineFor to
-                the default) since, unlike sizeChartName, there is always a
-                real engine to name. */}
-            <Chip
-              label={t("chipEngine")}
-              value={t(`engine.${engineFor(pattern.engine)}`)}
-            />
           </div>
         )}
 
@@ -191,9 +177,7 @@ export function TechSheetTab({ pattern }: { pattern: Pattern }) {
 // `darts` -- the only boolean GarmentStyle has -- resolves through
 // params.yes/no.
 //
-// The frozen size chart and engine are deliberately NOT repeated here: the
-// chipSizeChart/chipEngine chips above already state them, so the whole
-// "recipe" is on this one surface without saying either twice.
+// The size chart is already displayed above.
 function SpecParamsCard({
   params,
   t,

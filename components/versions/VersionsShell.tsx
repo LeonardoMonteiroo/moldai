@@ -144,7 +144,7 @@ export function VersionsShell({
         compareFrom !== undefined &&
         compareTo !== undefined && (
           <ScrollArea fill className="min-h-0 flex-1">
-            <div className="flex min-h-full flex-col gap-4 p-[22px]">
+            <div className="flex min-h-full flex-col gap-6 p-4 sm:p-8">
               <VersionList
                 versions={versions}
                 activeVersion={activeVersion}

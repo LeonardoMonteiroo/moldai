@@ -24,8 +24,10 @@ export async function generateMetadata({
 
 export default async function PatternPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ print?: string | string[] }>;
 }) {
   const session = await auth();
   if (!session?.user?.email || !session.user.id) redirect("/login");
@@ -43,5 +45,11 @@ export default async function PatternPage({
   // turn the dashboard into an existence oracle for other accounts' ids.
   if (!loaded) redirect("/?missing=pattern");
 
-  return <EditorShell userEmail={session.user.email} patternId={id} />;
+  return (
+    <EditorShell
+      userEmail={session.user.email}
+      patternId={id}
+      initialPrint={(await searchParams)?.print === "1"}
+    />
+  );
 }

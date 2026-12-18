@@ -316,7 +316,7 @@ export function packSkyline(
 // a short-sleeve female blouse at 150cm drops from 102.15cm (shelf) to
 // 74.6cm (skyline). Ties break toward shelf for stability (its output order
 // and layout are the ones every existing screenshot/test already assumes).
-function packAuto(
+export function packAuto(
   instances: CutInstance[],
   fabricWidthCm: number,
 ): { placed: CutInstance[]; overflow: boolean } {

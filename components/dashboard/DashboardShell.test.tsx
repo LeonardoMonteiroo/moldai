@@ -163,7 +163,7 @@ describe("DashboardShell empty-grid layout (#114)", () => {
   // first, rather than creating a blank pattern outright -- so the empty
   // state's action reaches creation through the chooser's own prompt option,
   // not directly.
-  it("wires the empty-state action through the chooser to pattern creation", async () => {
+  it("opens a blank CAD project directly from the empty state", async () => {
     const { createPattern } = await import("@/lib/api-client");
     vi.mocked(createPattern).mockResolvedValue({ id: "new-1" });
     const user = userEvent.setup();
@@ -173,14 +173,6 @@ describe("DashboardShell empty-grid layout (#114)", () => {
     await user.click(
       await screen.findByRole("button", {
         name: ptBR.PatternGrid.emptyAction,
-      }),
-    );
-    // Nothing created yet: the chooser is the first thing that happens.
-    expect(createPattern).not.toHaveBeenCalled();
-
-    await user.click(
-      await screen.findByRole("button", {
-        name: new RegExp(ptBR.NewPatternDialog.promptOption.title),
       }),
     );
     expect(createPattern).toHaveBeenCalledTimes(1);
@@ -195,7 +187,7 @@ describe("DashboardShell — the form step", () => {
     renderWithIntl(<DashboardShell userEmail="user@example.com" />);
     await user.click(
       await screen.findByRole("button", {
-        name: ptBR.PatternGrid.emptyAction,
+        name: ptBR.PatternGrid.assistedStart,
       }),
     );
     await user.click(
@@ -374,10 +366,6 @@ describe("DashboardShell onboarding checklist (#232)", () => {
   });
 });
 
-// DASH-05/06: docs/design/screens/Dashboard.dc.html:104 wraps the whole
-// content column in one `padding: 22px` box with a flat `gap: 16px` between
-// its children -- the 22px top inset must apply exactly once, not stack with
-// PatternGrid's own top padding into a 38px gap under the checklist card.
 describe("DashboardShell content spacing (redesign)", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -393,31 +381,28 @@ describe("DashboardShell content spacing (redesign)", () => {
     });
   });
 
-  it("gives the content column a single 22px top inset, not a doubled one under the checklist", async () => {
+  it("gives the content column a single 32px top inset, not a doubled one under the checklist", async () => {
     renderWithIntl(<DashboardShell userEmail="user@example.com" />);
     const title = await screen.findByText(ptBR.OnboardingChecklistCard.title, {
       exact: false,
     });
 
-    // The scrollable content column owns the 22px top inset exactly once...
-    const column = title.closest('[class*="pt-[22px]"]');
+    // The scrollable content column owns the 32px top inset exactly once...
+    const column = title.closest('[class*="pt-8"]');
     expect(column).not.toBeNull();
 
-    // ...so the pattern grid below the checklist must not add a second one
-    // (distinguished from the credits/usage row, which shares the same
-    // px-[22px]/pb-[22px] pair but also carries sm:flex-row).
     const gridRoot = column!.querySelector(
-      '[class*="px-[22px]"][class*="pb-[22px]"]:not([class*="sm:flex-row"])',
+      '[class~="sm:px-8"]:not([class*="sm:flex-row"])',
     );
     expect(gridRoot).not.toBeNull();
-    expect(gridRoot).not.toHaveClass("pt-[22px]");
-    expect(gridRoot).not.toHaveClass("p-[22px]");
+    expect(gridRoot).not.toHaveClass("pt-8");
+    expect(gridRoot).not.toHaveClass("p-8");
   });
 
-  // P2 AC2: with the checklist dismissed, the wrapper's pt-[22px] is the
+  // P2 AC2: with the checklist dismissed, the wrapper's pt-8 is the
   // ONLY source of the pattern grid's top inset -- PatternGrid itself must
   // not compensate by re-adding its own top padding.
-  it("still gives the pattern grid a 22px top inset when the checklist is dismissed", async () => {
+  it("still gives the pattern grid a 32px top inset when the checklist is dismissed", async () => {
     window.localStorage.setItem("moldai.onboardingChecklistDismissed", "1");
     const { container } = renderWithIntl(
       <DashboardShell userEmail="user@example.com" />,
@@ -430,15 +415,15 @@ describe("DashboardShell content spacing (redesign)", () => {
       }),
     ).not.toBeInTheDocument();
 
-    const column = container.querySelector('[class*="pt-[22px]"]');
+    const column = container.querySelector('main [class~="pt-8"]');
     expect(column).not.toBeNull();
     expect(column!.contains(empty)).toBe(true);
 
     const gridRoot = column!.querySelector(
-      '[class*="px-[22px]"][class*="pb-[22px]"]:not([class*="sm:flex-row"])',
+      '[class~="sm:px-8"]:not([class*="sm:flex-row"])',
     );
     expect(gridRoot).not.toBeNull();
-    expect(gridRoot).not.toHaveClass("pt-[22px]");
-    expect(gridRoot).not.toHaveClass("p-[22px]");
+    expect(gridRoot).not.toHaveClass("pt-8");
+    expect(gridRoot).not.toHaveClass("p-8");
   });
 });

@@ -116,7 +116,7 @@ describe("OnboardingChecklistCard", () => {
     );
     expect(
       screen.getByRole("link", { name: ptBR.OnboardingChecklistCard.step3Cta }),
-    ).toHaveAttribute("href", "/pattern/recent/export");
+    ).toHaveAttribute("href", "/pattern/recent");
   });
 
   it("has no 'exportar' link when there are no patterns yet", () => {

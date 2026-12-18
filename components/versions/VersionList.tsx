@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import type { PatternVersionEntry } from "@/lib/api-client";
 import { relativeTime } from "@/lib/format";
 import { draftGarment } from "@/lib/draft/engine/facade";
-import { engineFor } from "@/lib/draft/engine/capability";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/shared/ConfirmModal";
@@ -35,13 +34,7 @@ function VersionThumbnail({
 }) {
   const base = version.sizeTable[version.baseSize];
   if (!base) return null;
-  // #267: the version's own frozen engine, never a fresh default.
-  const drafted = draftGarment(
-    engineFor(version.engine ?? undefined),
-    version.spec,
-    base,
-    t,
-  );
+  const drafted = draftGarment(version.spec, base, t);
   const { w, h } = drafted.viewBox;
   if (!w || !h) return null;
   return (
@@ -97,7 +90,7 @@ export function VersionList({
 
   return (
     <section className="flex min-w-0 flex-none flex-col gap-[9px]">
-      <div className="flex items-baseline gap-[10px]">
+      <div className="flex flex-wrap items-baseline gap-3">
         <h2 className="text-muted-2 text-meta tracking-eyebrow m-0 font-semibold uppercase">
           {t("sectionLabel")}
         </h2>
@@ -108,7 +101,7 @@ export function VersionList({
         </span>
       </div>
 
-      <div className="flex min-w-0 gap-[10px] overflow-x-auto pb-[2px]">
+      <div className="flex min-w-0 gap-4 overflow-x-auto pb-[2px]">
         {versions.map((v) => {
           const isActive = v.version === activeVersion;
           const isFrom = v.version === compareFrom;

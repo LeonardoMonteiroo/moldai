@@ -28,50 +28,8 @@ import {
   STRETCH_CLASSES,
   STYLE_LIMITS,
 } from "@/lib/draft/vocabulary";
-import { reportError } from "@/lib/observability/report";
 
-// #267: the declared capability of one drafting engine -- what
-// docs/decisions/drafting.md's #266->#267 entry calls "a stated contract for what our
-// own drafters actually support", so a gap is REPORTABLE (checkEngineSupport
-// below) instead of silently defaulted. A leaf module: imports only types
-// and the leaf lib/draft/vocabulary/lib/measurements catalogs, nothing from
-// garment.ts or any drafter -- pinned by capability.test.ts's own source
-// scan, the lib/draft/formFields.ts/vocabulary.ts precedent. This is what
-// lets a client component (NewPatternForm, disabling an unsupported garment
-// type in its Select) read an engine's capability without pulling the whole
-// drafting engine into its bundle.
-
-export const ENGINE_IDS = ["moldai", "freesewing"] as const;
-export type EngineId = (typeof ENGINE_IDS)[number];
-export const DEFAULT_ENGINE_ID: EngineId = "moldai";
-
-// The isPurchaseType (lib/billing/wallet.ts) trust boundary, applied to a
-// value read off a persisted blob or a wire body: an unrecognised engine id
-// must never reach a drafter, the same reason an unrecognised PurchaseType
-// must never reach applyPurchase.
-export function isEngineId(value: unknown): value is EngineId {
-  return (ENGINE_IDS as readonly unknown[]).includes(value);
-}
-
-/**
- * Narrows `Pattern.engine`/`SloperData.engine`/`PatternVersion.engine` --
- * each a plain wire `string | undefined`, never `EngineId` itself, since a
- * value read back off a persisted blob is untrusted the same way any other
- * stored field is -- to the engine that value actually names. `undefined`
- * (the additive-blob, no-migration case) resolves to `DEFAULT_ENGINE_ID`
- * silently, since that IS the documented meaning of absent. A recognised
- * but no-longer-registered id would be a real data problem (an engine this
- * app once supported and has since retired) and is reported via
- * reportError before falling back -- the db.sizeChart.parse precedent
- * (lib/db/sizeChart.ts) for "an unexpected persisted value degrades
- * gracefully but is not silently swallowed."
- */
-export function engineFor(value: string | undefined): EngineId {
-  if (value === undefined) return DEFAULT_ENGINE_ID;
-  if (isEngineId(value)) return value;
-  reportError("draft.engine.unknown", new Error(`unknown engine id: ${value}`));
-  return DEFAULT_ENGINE_ID;
-}
+// Shared by the form and AI without importing the geometry code.
 
 export interface Range {
   min: number;
@@ -120,24 +78,12 @@ const EMPTY_STYLE_ENUMS: StyleEnums = {
 };
 
 export interface EngineCapability {
-  id: EngineId;
+  id: "moldai";
   measurements: {
     required: readonly (keyof Measurements)[];
     optional: readonly (keyof Measurements)[];
   };
   types: readonly GarmentType[];
-  // #269: keyed by GarmentType, not one engine-wide list -- #267's original
-  // design didn't need this (moldai's own enum values happen to be
-  // identical for every type that supports a given field), but a second
-  // engine can genuinely support DIFFERENT values per type for the SAME
-  // field: FreeSewing's blouse design (Diana) can only lengthen its sleeve
-  // down to 60% of full arm length (no true short/cap sleeve), while its
-  // tshirt design (Teagan) drafts a real short sleeve -- one shared
-  // `sleeve` enum could not honestly say "long" for blouse and "short,
-  // long" for tshirt at once. A type not in `types` still needs an entry
-  // (TypeScript's Record requires every GarmentType key) -- give it all-
-  // empty arrays, the same convention `styleFieldsByType` below already
-  // uses for an unsupported type.
   styleEnumsByType: Record<GarmentType, StyleEnums>;
   styleLimits: Record<
     | "necklineDepthCm"
@@ -209,22 +155,7 @@ export interface StyleRequirement {
 //   edge without widening the mated bodice hem too would reopen the
 //   #134/#177 waist-mismatch class of bug). Also unread for both radial
 //   silhouettes and by trousers (no equivalent insertion point).
-// #269: NOT simply CORE_MEASUREMENT_KEYS. That list grew to include 14 keys
-// (waistToArmpit, seat, inseam, ...) no moldai drafter reads at all -- only
-// FreeSewing designs need them (lib/draft/engine/freesewing/). Declaring
-// them here would violate the standing "never tell the model a range the
-// validator does not enforce" rule (docs/architecture/generation-flow.md):
-// lib/ai/prompt.ts's measurementLines renders every key in this list into
-// the prompt/tool schema verbatim, so an over-declared list would invite
-// the AI to set a measurementOverride moldai's own drafters silently
-// ignore. Ground truth, the same way styleFieldsByType below is: the
-// original nine CORE_MEASUREMENT_KEYS, plus the four #269 promoted that
-// body.ts/sleeve.ts genuinely read (bicep, bustPointHeight, neckGirth,
-// bustSpan) -- verified by grepping body.ts/sleeve.ts directly, not
-// assumed from the shared list. A chart's base row still needs every
-// CORE_MEASUREMENT_KEYS field present (assertResolvedMeasurements is
-// engine-agnostic), this constant only controls what the AI is TOLD is
-// relevant to ask about for a moldai-drafted garment.
+// waistToFloor is a grading reference, not a chat override.
 const MOLDAI_REQUIRED_MEASUREMENTS: readonly (keyof Measurements)[] = [
   "bust",
   "waist",
@@ -241,10 +172,6 @@ const MOLDAI_REQUIRED_MEASUREMENTS: readonly (keyof Measurements)[] = [
   "bustSpan",
 ];
 
-// moldai's own enum values are identical across every type that supports a
-// given field (unlike freesewing's, see StyleEnums' own doc comment above),
-// so one constant reused for every GarmentType key is honest, not a
-// shortcut -- capability.test.ts's own subset check still runs per type.
 const MOLDAI_STYLE_ENUMS: StyleEnums = {
   neckline: NECKLINES,
   sleeve: SLEEVES,
@@ -258,16 +185,7 @@ const MOLDAI_STYLE_ENUMS: StyleEnums = {
   pleats: PLEATS,
 };
 
-// #269: NOT simply `TYPES` -- that leaf array is the APP-WIDE vocabulary
-// (what a request may legitimately ask for), which now includes "hoodie"
-// and "coat" (both freesewing-only, no moldai drafter exists for either --
-// see vocabulary.ts's own comment). `types: TYPES` would silently claim
-// moldai drafts them too the moment TYPES ever grows past what moldai's
-// own draftAll actually handles -- exactly the gap this explicit list
-// closes: a request for `type: "hoodie"`/`"coat"` on the default
-// ("moldai") engine must report a real `checkEngineSupport` "type" gap
-// (so the generate route declines it) rather than proceeding to a
-// drafter with no branch for it.
+// Recognize unsupported requests without offering them for drafting.
 const MOLDAI_TYPES: readonly GarmentType[] = [
   "blouse",
   "dress",
@@ -330,10 +248,6 @@ export const MOLDAI_CAPABILITY: EngineCapability = {
       "collar",
       "cuff",
     ],
-    // #259: riseCm is a moldai-only capability today -- neither wired
-    // freesewing design (Sandy/Titan) reads it, so it stays absent from
-    // FREESEWING_CAPABILITY's own entries below (a real, reportable
-    // styleField gap there, not a silent no-op).
     skirt: [
       "skirt",
       "skirtLengthCm",
@@ -343,9 +257,6 @@ export const MOLDAI_CAPABILITY: EngineCapability = {
       "riseCm",
     ],
     trousers: ["trouserLengthCm", "waistband", "seamAllowanceCm", "riseCm"],
-    // #269: moldai drafts neither hoodie nor coat nor shirt at all (see
-    // MOLDAI_TYPES above) -- an honest empty entry, the same convention
-    // freesewing's own "dress" (also unsupported) uses below.
     hoodie: [],
     coat: [],
     shirt: [],
@@ -373,192 +284,6 @@ export const MOLDAI_CAPABILITY: EngineCapability = {
       },
     },
   ],
-};
-
-// #269: the freesewing engine's declared capability. `tshirt`
-// (lib/draft/engine/freesewing/designs/tshirt.ts, backed by
-// @freesewing/teagan), `blouse` (designs/blouse.ts, backed by
-// @freesewing/diana), `skirt` (designs/skirt.ts, backed by
-// @freesewing/sandy), `trousers` (designs/trousers.ts, backed by
-// @freesewing/titan), `hoodie` (designs/hoodie.ts, backed by
-// @freesewing/hugo) and `coat` (designs/jett.ts, backed by
-// @freesewing/jett) are wired today -- dress was evaluated (Sophie/Sasha)
-// and deliberately declined: neither maps to moldai's own bodice+skirt
-// dress concept (see docs/decisions/drafting.md). `hoodie`/`coat` have NO
-// moldai equivalent at all -- see MOLDAI_CAPABILITY's own MOLDAI_TYPES
-// comment above.
-// Ground truth from reading each design wrapper's own conversion function
-// directly, the same "grep the drafter, don't assume" discipline
-// MOLDAI_CAPABILITY above follows:
-// - required: the UNION of every Measurements field some wired design
-//   reads unconditionally. tshirt/blouse need the identical 13
-//   (@freesewing/collection's own requiredMeasurements, verified before
-//   either was picked); skirt needs a disjoint, much smaller set (waist,
-//   hip, hipHeight, waistToFloor, skirtLength) -- the union is simply both
-//   lists concatenated, since a chart's base row already carries every
-//   CORE key regardless of which type it'll be drafted as.
-//   shortSleeveLength/longSleeveLength are both listed even though only one
-//   is read per draft (whichever style.sleeve picks) -- both are already-
-//   required CORE fields regardless.
-// - optional: highBust/shoulderSlope -- each design's own `?? bust`/`?? 4.0`
-//   fallback, mirroring EXTENDED_MEASUREMENT_KEYS' shape for moldai.
-// - styleFieldsByType lists ONLY "sleeve" for tshirt/blouse, and "skirt"
-//   ("skirt" silhouette) + "skirtLengthCm" for skirt: neither tshirt/blouse
-//   wrapper reads neckline/collar/cuff/darts/fit yet (each design drafts
-//   its own fixed neckline regardless of spec.style.neckline, and neither
-//   has a collar/cuff subpiece wired -- Diana's own construction has none
-//   at all; Teagan's has none per docs/reference/freesewing-spike's own
-//   finding). skirt.ts doesn't actually BRANCH on style.skirt (Sandy is
-//   always a circle skirt) -- but it's declared supported anyway
-//   (styleEnumsByType.skirt.skirt below is ["circle"] only), because the
-//   alternative -- treating an explicit "circle" request as an
-//   unsupported FIELD -- would be a false gap for the one value this
-//   wrapper genuinely does honor; a request for a different silhouette
-//   still gets a real styleValue gap. Declaring more here than a wrapper
-//   actually reads would violate the same "never tell the model a range
-//   the validator does not enforce" rule MOLDAI_CAPABILITY's own comment
-//   cites.
-// - styleEnumsByType.sleeve genuinely DIFFERS by type: Teagan drafts a real
-//   short sleeve; Diana's own sleeveLengthBonus option cannot go below 60%
-//   of full arm length (@freesewing/library's sleeve.mjs), so blouse.ts
-//   declares "long" only -- a "short" blouse request via freesewing is a
-//   real, reportable gap, not a silent near-long approximation.
-//   styleEnumsByType.skirt.skirt is ["circle"] only -- Sandy cannot draft
-//   straight/a-line/gore/half-circle.
-// - trousers (designs/trousers.ts, Titan) needs 9 more keys no other wired
-//   design reads: seat/waistToSeat/waistToKnee/waistToUpperLeg (its own
-//   waist/waistToFloor/hipHeight-as-waistToHips overlap what's already
-//   listed) plus crossSeam/crossSeamFront/knee/seatBack/waistBack -- the
-//   6 genuinely new #269-follow-up CORE keys a fitted front/back-split
-//   trouser block needs that moldai's own straight-leg simplification
-//   never did (see lib/measurements.ts's own comment on these).
-//   styleFieldsByType.trousers lists ONLY "trouserLengthCm" -- the wrapper
-//   always attaches a waistband regardless of spec.style.waistband (never
-//   branches on it, the same "declared support only for what's actually
-//   read" discipline skirt.ts's own skirt-silhouette entry follows), so a
-//   request to turn the waistband off via freesewing is a real, reportable
-//   styleField gap, not a silent no-op.
-// - hoodie (designs/hoodie.ts, Hugo) needs exactly ONE more key: "head" (a
-//   hood's own sizing input) -- already CORE_MEASUREMENT_KEYS since the
-//   very first #269 round (added anticipating precisely this), so this
-//   is a declaration-only change, no new backfill/migration-safety review.
-//   Every one of Hugo's other 12 required measurements (biceps/chest/
-//   hpsToBust/hpsToWaistBack/neck/shoulderToShoulder/shoulderSlope/
-//   waistToArmpit/waistToHips/hips/shoulderToWrist/wrist) already maps
-//   onto an existing key via the same aliases tshirt/blouse/skirt already
-//   use (hip->hips, hipHeight->waistToHips, shoulder*2->shoulderToShoulder)
-//   -- verified against a live draft before writing this list, not assumed
-//   from the name overlap alone. styleFieldsByType.hoodie lists ONLY
-//   "sleeve" -- Hugo's hood/cuff/waistband/ribbing are all FIXED parts of
-//   the design (never optional sub-pieces the way moldai's own collar/
-//   cuff/waistband are), and its own sleeveLengthBonus option (0%-10%,
-//   @freesewing/hugo's own options.mjs) never produces a true short
-//   sleeve, so styleEnumsByType.hoodie.sleeve is ["long"] only -- the
-//   same shape blouse's own Diana already has.
-// - coat (designs/jett.ts, Jett) needs TWO more keys: "shoulderToElbow"
-//   (already CORE, needed by other body-with-elbow-length archetypes
-//   too) and "hpsToWaistFront" (a genuinely new key -- see
-//   lib/measurements.ts's own comment, including the migration-safety
-//   catch on its first, bust-interpolated version). Every one of Jett's
-//   other 15 required measurements already maps onto an existing key via
-//   the same alias convention (chest->bust, hips->hip,
-//   waistToHips->hipHeight, shoulderToShoulder->shoulder*2).
-//   styleFieldsByType.coat lists ONLY "sleeve" -- Jett's own collar/cuff/
-//   waistband/pocket are all FIXED parts of the design, never optional
-//   sub-pieces. Unlike Hugo's narrow raglan range, Jett's own
-//   sleeveLengthBonus option (-60%..+20% of full arm length,
-//   @freesewing/jett's own sleeve.mjs) CAN produce a genuine short
-//   sleeve, so styleEnumsByType.coat.sleeve is ["short","long"] -- the
-//   same shape tshirt's own Teagan already has.
-// - shirt (designs/shirt.ts, Simon) needs exactly ZERO new keys -- all 13
-//   of Simon.patternConfig.measurements (verified directly, not assumed)
-//   already map onto an existing CORE key via the same aliases hoodie/coat
-//   use. styleFieldsByType.shirt lists ONLY "sleeve" -- Simon's own
-//   collar/cuff/yoke/placket are all FIXED parts of the design (this
-//   wrapper fixes one construction variant of each per the user's own
-//   "proceed now, one variant of each" decision), and its own sleeveStyle
-//   option is a real short/long branch (short skips the cuff for a folded
-//   hem, verified against sleeve.mjs directly), so
-//   styleEnumsByType.shirt.sleeve is ["short","long"] -- the same shape
-//   tshirt's/coat's own sleeve declarations already use.
-const FREESEWING_REQUIRED_MEASUREMENTS: readonly (keyof Measurements)[] = [
-  "bust",
-  "waist",
-  "hip",
-  "hipHeight",
-  "backLength",
-  "shoulder",
-  "bicep",
-  "bustPointHeight",
-  "neckGirth",
-  "waistToArmpit",
-  "shoulderToWrist",
-  "wrist",
-  "shortSleeveLength",
-  "longSleeveLength",
-  "waistToFloor",
-  "skirtLength",
-  "seat",
-  "waistToSeat",
-  "waistToKnee",
-  "waistToUpperLeg",
-  "crossSeam",
-  "crossSeamFront",
-  "knee",
-  "seatBack",
-  "waistBack",
-  "head",
-  "shoulderToElbow",
-  "hpsToWaistFront",
-];
-
-export const FREESEWING_CAPABILITY: EngineCapability = {
-  id: "freesewing",
-  measurements: {
-    required: FREESEWING_REQUIRED_MEASUREMENTS,
-    optional: ["highBust", "shoulderSlope"],
-  },
-  // #269: "coat" (designs/jett.ts, backed by @freesewing/jett) and "shirt"
-  // (designs/shirt.ts, backed by @freesewing/simon) are now wired. Coat is
-  // a placket-front lined jacket: front/back/sleeve/waistband/collar/cuff
-  // (full lining and welt pocket deliberately NOT drafted, see jett.ts's
-  // own top comment). Shirt is a yoked button-front shirt:
-  // back/yoke/front-right/front-left/sleeve/cuff/collar(stand+fall)
-  // (sleeve plackets deliberately NOT drafted, see shirt.ts's own sleeve
-  // comment) -- both real, honest subsets, not stale/partial entries.
-  types: ["tshirt", "blouse", "skirt", "trousers", "hoodie", "coat", "shirt"],
-  styleEnumsByType: {
-    blouse: { ...EMPTY_STYLE_ENUMS, sleeve: ["long"] },
-    dress: EMPTY_STYLE_ENUMS,
-    tshirt: { ...EMPTY_STYLE_ENUMS, sleeve: ["short", "long"] },
-    skirt: { ...EMPTY_STYLE_ENUMS, skirt: ["circle"] },
-    trousers: EMPTY_STYLE_ENUMS,
-    hoodie: { ...EMPTY_STYLE_ENUMS, sleeve: ["long"] },
-    coat: { ...EMPTY_STYLE_ENUMS, sleeve: ["short", "long"] },
-    shirt: { ...EMPTY_STYLE_ENUMS, sleeve: ["short", "long"] },
-  },
-  styleLimits: STYLE_LIMITS,
-  styleFieldsByType: {
-    blouse: ["sleeve"],
-    dress: [],
-    tshirt: ["sleeve"],
-    skirt: ["skirt", "skirtLengthCm"],
-    trousers: ["trouserLengthCm"],
-    hoodie: ["sleeve"],
-    coat: ["sleeve"],
-    shirt: ["sleeve"],
-  },
-};
-
-// #332: every declared capability, keyed by the engine id a pattern freezes.
-// Deliberately NOT lib/draft/engine/registry.ts's own ENGINES map: that one
-// carries each engine's whole DraftingEngine (drafters included), so reading
-// it from a client component would pull both drafting engines into the
-// editor bundle -- exactly what this module's leaf-ness (see the header
-// comment) exists to avoid. Pure data; no drafter reachable from here.
-export const CAPABILITIES: Record<EngineId, EngineCapability> = {
-  moldai: MOLDAI_CAPABILITY,
-  freesewing: FREESEWING_CAPABILITY,
 };
 
 export type EngineGap =

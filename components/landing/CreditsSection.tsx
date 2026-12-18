@@ -1,87 +1,67 @@
 "use client";
 
-import { trackClientEvent } from "@/lib/analytics/client";
-
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  EXPORT_FORMATS,
-  EXPORT_FORMAT_USE_CASE,
-  EXPORT_FORMAT_USE_CASE_ORDER,
-} from "@/lib/export/formats";
 import { PLAN_CREDITS, PLAN_PRICE_CENTS, formatBRL } from "@/lib/billing/plans";
 import { Reveal } from "./reveal";
+import { trackClientEvent } from "@/lib/analytics/client";
+import styles from "./cad-landing.module.css";
 
-// The "Exporta para" list groups every EXPORT_FORMATS id by use case
-// (EXPORT_FORMAT_USE_CASE is a Record over ExportFormat, so a format added
-// to the app is placed in a group at compile time rather than silently
-// missing from this page). The plan card's numbers all come from
-// lib/billing/plans.ts -- never a second, hand-typed copy of a price or
-// credit count.
 export function CreditsSection() {
   const t = useTranslations("Landing");
-
   return (
-    <section id="plans" className="border-border bg-paper border-t">
-      <div className="mx-auto grid max-w-[1160px] items-start gap-8 px-4 py-24 sm:px-6 lg:grid-cols-[1fr_380px]">
-        <Reveal className="flex flex-col gap-6">
-          <div className="flex flex-col gap-3">
-            <span className="text-olive tracking-eyebrow text-sm font-semibold uppercase">
-              {t("credits.eyebrow")}
-            </span>
-            <h2 className="max-w-[680px] text-3xl font-semibold text-balance sm:text-4xl">
-              {t("credits.title")}
-            </h2>
-            <p className="text-muted-2 max-w-[680px] text-base text-pretty">
-              {t("credits.body")}
-            </p>
-          </div>
-
-          <div className="border-line flex flex-col gap-3 border-t pt-6">
-            <span className="text-muted tracking-eyebrow text-sm font-semibold uppercase">
-              {t("credits.exportLabel")}
-            </span>
-            <div className="flex flex-col gap-2">
-              {EXPORT_FORMAT_USE_CASE_ORDER.map((group) => {
-                const ids = EXPORT_FORMATS.filter(
-                  (id) => EXPORT_FORMAT_USE_CASE[id] === group,
-                );
-                return (
-                  <div
-                    key={group}
-                    className="flex flex-wrap items-baseline gap-x-3 gap-y-1"
-                  >
-                    <span className="text-muted-2 w-[116px] flex-none text-sm">
-                      {t(`formatGroups.${group}`)}
-                    </span>
-                    <span className="text-sm font-medium">
-                      {ids.map((id) => t(`formatShort.${id}`)).join(" · ")}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+    <section id="plans" className="bg-surface">
+      <div className="mx-auto grid max-w-[1160px] items-center gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_380px] lg:gap-12">
+        <Reveal className="flex flex-col gap-4">
+          <p className="text-olive tracking-eyebrow text-xs font-semibold uppercase">
+            {t("credits.eyebrow")}
+          </p>
+          <h2
+            className={`${styles.heading} text-4xl font-semibold text-balance sm:text-5xl`}
+          >
+            {t("credits.title")}
+          </h2>
+          <p className="text-muted-2 max-w-[54ch] text-base text-pretty">
+            {t("credits.body")}
+          </p>
+          <ul
+            aria-label={t("credits.exportLabel")}
+            className="flex flex-wrap gap-2"
+          >
+            {(["pdf", "svg", "dxf"] as const).map((format) => (
+              <li
+                key={format}
+                className="border-border bg-paper text-olive-dark rounded-md border px-3 py-2 text-sm font-medium"
+              >
+                {t(`credits.cadFormats.${format}`)}
+              </li>
+            ))}
+          </ul>
         </Reveal>
-
         <Reveal
-          delayMs={100}
-          className="border-olive bg-olive-tint flex flex-col gap-4 rounded-2xl border-2 p-6"
+          className={`${styles.plan} border-border flex flex-col items-start gap-4 border p-6`}
+          delayMs={80}
         >
-          <span className="text-olive tracking-eyebrow text-sm font-semibold uppercase">
+          <p className="text-olive tracking-eyebrow text-xs font-semibold uppercase">
             {t("credits.planEyebrow")}
-          </span>
-          <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-semibold">{PLAN_CREDITS.free}</span>
-            <span className="text-olive-dark text-base">
-              {t("credits.planUnit")}
-            </span>
-          </div>
+          </p>
+          <p className="text-olive-dark text-base">
+            <strong className="text-ink mr-2 text-4xl font-semibold">
+              {PLAN_CREDITS.free}
+            </strong>
+            {t("credits.planUnit")}
+          </p>
           <p className="text-olive-dark text-sm text-pretty">
             {t("credits.planNote")}
           </p>
-          <Button asChild size="marketing" className="w-full">
+          <Button
+            asChild
+            variant="outline"
+            size="marketing"
+            className="rounded-md"
+          >
             <Link
               href="/signup"
               onClick={() =>
@@ -90,15 +70,18 @@ export function CreditsSection() {
                 })
               }
             >
-              {t("credits.planCta")}
+              {t("credits.planCta")} <ArrowUpRight aria-hidden />
             </Link>
           </Button>
-          <span className="text-olive text-sm text-pretty">
+          <Link
+            href="/planos"
+            className="text-olive-dark text-sm underline underline-offset-4"
+          >
             {t("credits.planUpsell", {
               price: formatBRL(PLAN_PRICE_CENTS.atelier),
               credits: PLAN_CREDITS.atelier,
             })}
-          </span>
+          </Link>
         </Reveal>
       </div>
     </section>

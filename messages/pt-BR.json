@@ -1,4 +1,174 @@
 {
+  "Production": {
+    "title": "Produção",
+    "sections": {
+      "sheet": "Ficha técnica",
+      "samples": "Peça-piloto",
+      "reference": "Referência",
+      "cost": "Consumo e custo"
+    },
+    "save": "Salvar rascunho",
+    "saved": "Rascunho salvo.",
+    "saveCadFirst": "Aguarde o CAD carregar ou salvar para abrir a ficha na revisão atual.",
+    "unsaved": "Alterações por salvar",
+    "refresh": "Atualizar revisão do molde",
+    "working": "Processando…",
+    "stale": "O molde mudou desde a última emissão. Confira as medidas e emita uma nova ficha antes de enviar à confecção.",
+    "patternSource": "Molde v{version}",
+    "cadSource": "Molde v{version} · revisão CAD {cad}",
+    "issues": "Emissões da ficha técnica",
+    "issueHelp": "Cada emissão guarda uma cópia da ficha com a revisão do molde usada. Use essa emissão para conferir a peça-piloto.",
+    "issuePdf": "Emitir e baixar PDF",
+    "downloadPdf": "Baixar PDF",
+    "issued": "Ficha técnica emitida.",
+    "issuedOn": "Emitida em {date}",
+    "pdfTitle": "Ficha técnica de produção",
+    "pieces": "Peças do molde",
+    "measurements": "Medidas da roupa pronta (cm)",
+    "measurementHelp": "Preencha os pontos de medida por tamanho. Confira os valores trazidos do molde antes de usar na confecção.",
+    "addMeasurement": "Adicionar ponto de medida",
+    "addTshirtPoints": "Usar pontos de camiseta",
+    "importMeasures": "Trazer medidas do molde",
+    "noMeasures": "O molde ainda não tem pontos de medida disponíveis. Adicione uma medida manualmente ou crie uma tabela no CAD.",
+    "measureOrigin": {
+      "cad": "Tabela CAD",
+      "pattern": "Calculado pelo molde",
+      "manual": "Manual",
+      "stale": "Revisão anterior"
+    },
+    "tshirtPoints": [
+      {
+        "name": "Largura do peito",
+        "method": "Com a camiseta estendida, meça de lateral a lateral logo abaixo das cavas.",
+        "values": []
+      },
+      {
+        "name": "Comprimento do corpo",
+        "method": "Meça do ponto alto do ombro, junto ao decote, até a barra.",
+        "values": []
+      },
+      {
+        "name": "Largura de ombro",
+        "method": "Meça em linha reta entre as extremidades das costuras de ombro nas costas.",
+        "values": []
+      },
+      {
+        "name": "Comprimento de manga",
+        "method": "Meça do encontro com a costura do ombro até a barra da manga.",
+        "values": []
+      }
+    ],
+    "girth": {
+      "bust": "Contorno do busto",
+      "waist": "Contorno da cintura",
+      "hip": "Contorno do quadril"
+    },
+    "girthMethod": "Meça ao redor da roupa pronta, sem esticar.",
+    "point": "Ponto de medida",
+    "method": "Como medir",
+    "tolerance": "Tolerância (± cm)",
+    "sizeCm": "{size} (cm)",
+    "materials": "Tecidos e aviamentos",
+    "materialsHelp": "Marque o tecido principal para calcular o custo dele pelo consumo de tecido. Informe preço e quantidade por peça para os demais materiais.",
+    "markMainFabric": "Tecido principal · usar o valor da aba Consumo e custo",
+    "material": "Material",
+    "unit": "Unidade",
+    "units": { "m": "m", "kg": "kg", "unit": "un." },
+    "quantityPerGarment": "Qtd. por peça",
+    "pricePerUnit": "Preço unitário (R$)",
+    "addMaterial": "Adicionar material",
+    "construction": "Costuras e acabamentos",
+    "area": "Região da roupa",
+    "seam": "Tipo de costura",
+    "allowance": "Margem (cm)",
+    "finish": "Acabamento",
+    "addConstruction": "Adicionar montagem",
+    "remove": "Remover",
+    "samples": "Peça-piloto",
+    "needIssue": "Emita uma ficha técnica para registrar a primeira prova.",
+    "newSample": "Registrar peça-piloto",
+    "sampleHistory": "Histórico de provas",
+    "noSamples": "Nenhuma prova registrada.",
+    "issue": "Emissão usada",
+    "size": "Tamanho",
+    "stage": "Etapa da prova",
+    "targetWithTolerance": "Especificado {target} · Tolerância ± {tolerance}",
+    "measured": "Medido (cm)",
+    "measuredValue": "Medido {value}",
+    "outside": "Fora da tolerância ({value})",
+    "within": "Dentro da tolerância ({value})",
+    "difference": "Diferença de {value}",
+    "correction": "Ajuste para a próxima prova",
+    "correctionValue": "Ajuste pedido — {value}",
+    "sampleNotes": "Observações da prova",
+    "samplePhotos": "Fotos da peça-piloto (até 3)",
+    "saveSample": "Registrar prova",
+    "sampleSaved": "Prova registrada.",
+    "photoNumber": "Foto {number}",
+    "removePhoto": "Remover foto {number}",
+    "photoError": "Algumas fotos não puderam ser adicionadas. Confira o formato, o tamanho do arquivo e o limite disponível.",
+    "reference": "Briefing da peça",
+    "referenceHelp": "Use uma foto ou croqui para sugerir os detalhes da peça. Revise os campos antes de confirmar a geração do molde.",
+    "referencePhoto": "Foto ou croqui da peça",
+    "analyze": "Analisar referência · {cost, plural, one {# crédito} other {# créditos}}",
+    "brief": {
+      "garment": "Tipo de peça",
+      "silhouette": "Silhueta",
+      "neckline": "Decote ou gola",
+      "sleeves": "Mangas",
+      "length": "Comprimento",
+      "details": "Recortes e detalhes",
+      "uncertainties": "Detalhes a confirmar"
+    },
+    "briefTooLong": "Encurte o briefing para até {max} caracteres antes de gerar o molde.",
+    "generatePattern": "Confirmar e gerar molde · {cost, plural, one {# crédito} other {# créditos}}",
+    "generateNewPattern": "Confirmar e gerar em novo molde · {cost, plural, one {# crédito} other {# créditos}}",
+    "generationReview": "Revise o briefing e tente novamente.",
+    "flats": "Desenho técnico",
+    "flatHelp": "Gere vistas planas de frente e costas com base no modelo ou no briefing. Confira o desenho e edite as chamadas antes de emitir a ficha.",
+    "flatHelpTshirt": "As vistas usam as proporções do molde paramétrico da camiseta. Você pode editar as chamadas antes de emitir a ficha.",
+    "flatNotes": "Detalhes para mostrar no desenho",
+    "generateFlats": "Gerar frente e costas · {cost, plural, one {# crédito} other {# créditos}}",
+    "generateFlatsFromPattern": "Desenhar frente e costas do molde",
+    "flatDetail": {
+      "frontNeck": "Decote da frente",
+      "backNeck": "Decote das costas",
+      "armhole": "Costura da cava",
+      "sleeveHem": "Bainha da manga",
+      "bodyHem": "Bainha do corpo"
+    },
+    "front": "Frente",
+    "back": "Costas",
+    "callout": "Chamada {number}",
+    "consumption": "Consumo de tecido",
+    "estimateHelp": "Estimativa de encaixe para o tamanho base {size}, com a largura de tecido e a quantidade abaixo.",
+    "fabricWidth": "Largura do tecido (cm)",
+    "garments": "Quantidade de roupas no corte",
+    "plannedLength": "Consumo previsto informado (m)",
+    "actualLength": "Consumo real do corte (m)",
+    "fabricPrice": "Preço do tecido por metro (R$)",
+    "computedEstimate": "Estimativa do encaixe",
+    "useEstimate": "Usar estimativa como consumo previsto",
+    "planned": "Consumo previsto usado",
+    "consumptionDelta": "Consumo real menos previsto",
+    "noEstimate": "O encaixe não pôde ser estimado para este molde, largura ou quantidade. Você pode informar o consumo previsto.",
+    "costPerGarment": "Custo de materiais por peça",
+    "costHelp": "O tecido usa o consumo real se preenchido. Os demais materiais usam a quantidade e o preço unitário informados na ficha.",
+    "fabricCost": "Tecido principal",
+    "extraMaterialsCost": "Demais materiais",
+    "totalCost": "Total por peça",
+    "metres": "{value} m",
+    "cm": "{value} cm",
+    "missing": "—",
+    "request_failed": "Não foi possível concluir a operação. Tente novamente.",
+    "production_conflict": "A ficha ou o molde mudou em outra aba. Atualize a revisão antes de tentar novamente.",
+    "production_no_pieces": "Crie ou importe pelo menos uma peça no CAD para emitir a ficha.",
+    "production_seam_conflict": "Resolva as divergências de costura no molde antes de emitir a ficha.",
+    "production_limit": "O histórico deste molde atingiu seu limite de registros.",
+    "insufficient_credits": "Você precisa de mais créditos para realizar essa ação.",
+    "rate_limited": "Limite temporário de chamadas à IA atingido. Tente novamente mais tarde.",
+    "bad_body": "Confira os campos e os valores informados."
+  },
   "PageHeader": {
     "backTitle": "Voltar para meus moldes",
     "creditsLabel": "{planLabel} · {balance, plural, one {# crédito} other {# créditos}}",
@@ -39,6 +209,11 @@
     "saveAsBaseError": "Não foi possível salvar a base. Tente de novo."
   },
   "ChatPanel": {
+    "pieces": "Peças do molde",
+    "assistant": "Assistente de modelagem",
+    "adjustHint": "Selecione uma peça para conferir medidas ou descreva o ajuste que deseja fazer.",
+    "emptyTitle": "Que peça vamos criar?",
+    "emptyHint": "Descreva o corte, o comprimento e o tamanho. Você também pode anexar uma foto ou um croqui.",
     "title": "Conversa",
     "subtitle": "MoldAI v2 Pro",
     "generationError": "A geração falhou, mas seus créditos foram devolvidos.",
@@ -91,6 +266,64 @@
       "too_large": "Arquivo muito grande. Envie uma imagem de até 10 MB.",
       "decode_failed": "Não foi possível processar essa imagem. Tente outra."
     }
+  },
+  "GlobalAssistant": {
+    "title": "Pedir à IA",
+    "close": "Fechar assistente",
+    "history": "Histórico da conversa",
+    "welcome": "Posso ajudar com modelagem, medidas e uso das ferramentas. Para alterar uma peça, abra o molde no CAD e selecione o painel.",
+    "input": "O que você quer saber?",
+    "send": "Enviar",
+    "working": "Preparando resposta…",
+    "unavailable": "O assistente não conseguiu responder. Tente de novo.",
+    "noCredits": "Saldo insuficiente para esta pergunta.",
+    "rateLimited": "Limite de perguntas atingido. Tente mais tarde.",
+    "viewPlan": "Ver créditos",
+    "cost": "{cost, plural, one {# crédito por resposta} other {# créditos por resposta}}",
+    "user": "Você",
+    "assistant": "Assistente"
+  },
+  "CadWorkspace": {
+    "title": "Modelagem CAD",
+    "ask": "Pedir à IA",
+    "close": "Fechar assistente",
+    "working": "IA trabalhando…",
+    "loading": "Abrindo desenho…",
+    "ready": "Pronto para editar",
+    "saving": "Salvando…",
+    "saved": "Desenho salvo",
+    "failed": "Não foi possível salvar as alterações.",
+    "conflict": "Outra aba salvou antes. Baixe uma cópia antes de sair.",
+    "loadError": "Falha ao abrir",
+    "unavailable": "Recarregue a página para tentar abrir o desenho novamente.",
+    "discard": "Há alterações não salvas. Deseja sair e perdê-las?",
+    "retry": "Tentar novamente",
+    "backup": "Baixar cópia CAD"
+  },
+  "ModelingTools": {
+    "resize": "Ajustar largura das propriedades",
+    "tools": "Ferramentas",
+    "expand": "Mostrar nomes das ferramentas",
+    "compact": "Ocultar nomes das ferramentas",
+    "select": "Selecionar",
+    "modeling": "Modelagem",
+    "pieces": "Peças do molde",
+    "grading": "Gradação",
+    "grade": "Graduar peça",
+    "nesting": "Encaixe",
+    "view": "Visualização",
+    "grid": "Mostrar grade",
+    "guides": "Linhas auxiliares",
+    "properties": "Propriedades",
+    "close": "Fechar propriedades",
+    "size": "Tamanho-base",
+    "unit": "Unidade",
+    "copies": "Peças para corte",
+    "selectHint": "Selecione uma peça para conferir as medidas e a gradação.",
+    "measureHint": "Marque dois pontos no molde para medir a distância.",
+    "measurements": "Medições",
+    "remove": "Remover medição {number}",
+    "assistant": "Assistente"
   },
   "CanvasArea": {
     "emptyStateTitle": "Molde em branco",
@@ -190,24 +423,20 @@
       "sleeve": "Manga",
       "skirt": "Saia",
       "collar": "Gola",
+      "tshirtRibNeckband": "Ribana do decote",
       "cuff": "Punho",
       "placket": "Carcela",
       "waistband": "Cós",
       "buttonStand": "Carcela de botões",
       "collarStand": "Pé de gola",
-      "collarFall": "Viradinha da gola",
-      "hoodSide": "Lateral do capuz",
-      "hoodCenter": "Centro do capuz",
-      "neckBinding": "Viés do decote",
-      "collarRibbing": "Gola de ribana",
-      "yoke": "Canesa",
-      "frontRight": "Frente direita (carcela de botão)",
-      "frontLeft": "Frente esquerda (casa de botão)"
+      "collarFall": "Viradinha da gola"
     },
+    "tshirtRibConstruction": "Feche as pontas, dobre ao meio no comprimento e distribua a elasticidade por igual no decote.",
     "rows": {
       "seamAllowance": "Folga de costura (na linha de corte)",
       "chestWidth": "Largura (tórax)",
       "length": "Comprimento",
+      "width": "Largura",
       "armhole": "Cava (esta peça)",
       "neckline": "Decote",
       "grain": "Fio",
@@ -234,8 +463,6 @@
       "trouserLeg": "Modelagem da perna",
       "trouserOtherLegs": "Outras modelagens (afunilada, pantalona, cargo)",
       "trouserLengthGrading": "Comprimento por tamanho",
-      "hoodiePocket": "Bolso canguru",
-      "coatLining": "Forro completo (frente, costas e manga)",
       "sleevePlacket": "Abertura do punho (carcela)",
       "pleats": "Prega"
     },
@@ -400,51 +627,6 @@
         "title": "Cós e cintura",
         "aLabel": "Cintura · calça",
         "bLabel": "Cós"
-      },
-      "hoodieRaglanFront": {
-        "title": "Costura raglan · frente",
-        "aLabel": "Raglan · corpo (frente)",
-        "bLabel": "Raglan · manga"
-      },
-      "hoodieRaglanBack": {
-        "title": "Costura raglan · costas",
-        "aLabel": "Raglan · corpo (costas)",
-        "bLabel": "Raglan · manga"
-      },
-      "waistbandWaistHoodie": {
-        "title": "Cós e barra",
-        "aLabel": "Barra · corpo",
-        "bLabel": "Cós"
-      },
-      "hoodNeckline": {
-        "title": "Capuz e decote",
-        "aLabel": "Decote · corpo",
-        "bLabel": "Capuz · decote"
-      },
-      "neckBinding": {
-        "title": "Viés do decote",
-        "aLabel": "Decote · corpo",
-        "bLabel": "Viés"
-      },
-      "hoodCenterSeam": {
-        "title": "Capuz · centro",
-        "aLabel": "Lateral do capuz",
-        "bLabel": "Centro do capuz"
-      },
-      "coatCenterBack": {
-        "title": "Costura central (costas)",
-        "aLabel": "Costas · lado esquerdo",
-        "bLabel": "Costas · lado direito"
-      },
-      "waistbandWaistCoat": {
-        "title": "Cós e barra",
-        "aLabel": "Barra · corpo",
-        "bLabel": "Cós"
-      },
-      "yokeBackSeam": {
-        "title": "Canesa e costas",
-        "aLabel": "Canesa",
-        "bLabel": "Costas"
       }
     },
     "chat": {
@@ -507,11 +689,6 @@
     "chipPieces": "Peças",
     "chipCopies": "Cópias",
     "chipSizeChart": "Grade usada",
-    "chipEngine": "Motor de modelagem",
-    "engine": {
-      "moldai": "MoldAI",
-      "freesewing": "FreeSewing"
-    },
     "params": {
       "title": "Parâmetros",
       "subtitle": "O que foi pedido ao traçar este molde",
@@ -742,8 +919,8 @@
     "dismiss": "Fechar aviso"
   },
   "Landing": {
-    "metaTitle": "MoldAI — moldes de costura com IA",
-    "metaDescription": "Crie moldes de costura com IA ou importe um DXF. Ajuste a peça por conversa, confira as medidas e exporte em escala 1:1 para imprimir ou usar no CAD.",
+    "metaTitle": "MoldAI — CAD de moldes de costura com IA",
+    "metaDescription": "Desenhe, ajuste e grade moldes de costura no CAD. Importe arquivos DXF, use o assistente de IA e exporte em escala real.",
     "nav": {
       "howItWorks": "Como funciona",
       "faq": "Dúvidas",
@@ -756,70 +933,74 @@
       "menuClose": "Fechar menu"
     },
     "hero": {
-      "eyebrow": "Modelagem de roupas",
-      "title": "Crie e ajuste moldes de costura com IA",
-      "body": "Descreva a peça do zero ou importe um molde em DXF (beta). Peça ajustes como “encurte a manga em 3 cm”, confira as medidas e exporte em escala real.",
-      "primaryCta": "Começar com {credits} créditos grátis",
+      "eyebrow": "Editor CAD de moldes",
+      "title": "Do primeiro traço ao molde pronto.",
+      "body": "Desenhe em centímetros ou abra um DXF. Ajuste cada peça na mesa CAD e exporte em escala real.",
+      "primaryCta": "Começar grátis",
       "noCardNote": "Sem cartão de crédito.",
-      "imageAlt": "Ilustração do editor do MoldAI: à esquerda, a conversa que descreve a camisa e pede um ajuste; à direita, as abas Molde 2D, Prova 3D, Ficha técnica e Plano de corte, com as peças de manga, frente e costas desenhadas sobre a mesa de corte.",
+      "imageAlt": "Editor CAD do MoldAI com ferramentas à esquerda, peças do molde na mesa, painéis à direita e botão Pedir à IA.",
       "proof": {
         "credits": "{credits} créditos grátis por mês",
         "formats": "{formats} formatos de exportação",
-        "seams": "Costuras conferidas a cada geração"
-      }
+        "seams": "Construção e gradação no CAD"
+      },
+      "formats": "Importe DXF · Exporte PDF, SVG e DXF",
+      "caption": "Mesa de modelagem do MoldAI",
+      "expand": "Ampliar editor",
+      "zoomHint": "Deslize a imagem para ver as ferramentas, o molde e as propriedades de perto."
     },
     "steps": {
       "eyebrow": "Como funciona",
-      "sectionTitle": "Três passos entre a ideia e o tecido",
+      "sectionTitle": "Do desenho ao tecido",
       "describe": {
         "step": "Passo 1",
-        "title": "Comece com uma ideia ou um molde",
-        "body": "Experimente “quero uma saia evasê na altura do joelho” ou envie uma foto ou um croqui. Já tem um DXF? Importe o arquivo e confira as peças antes de usar créditos.",
+        "title": "Abra ou desenhe um molde",
+        "body": "Comece com uma mesa vazia e construa os contornos com linhas e curvas. Se já tem um molde, importe o DXF.",
         "imageAlt": "Ilustração do chat: o pedido da peça, a resposta da IA e os botões para anexar foto ou croqui."
       },
       "adjust": {
         "step": "Passo 2",
-        "title": "Ajuste conversando",
-        "body": "Peça “aumente a margem de costura para 1,5 cm” e confira a mudança no desenho. Se preferir o ajuste anterior, volte pelo histórico sem gastar créditos.",
+        "title": "Ajuste cada painel",
+        "body": "Edite medidas, curvas e margens. Se precisar de ajuda, selecione um painel e peça o ajuste à IA.",
         "imageAlt": "Ilustração do aviso de conflito: a cava do corpo e a copa da manga medidas em centímetros, com a diferença entre as duas marcada nas peças."
       },
       "export": {
         "step": "Passo 3",
-        "title": "Grade e exporte",
-        "body": "Grade a coleção pela sua tabela de medidas e exporte em escala 1:1 para plotter, CAD ou folha A4.",
+        "title": "Leve o molde para o corte",
+        "body": "Confira as medidas e exporte em PDF, SVG ou DXF em escala real.",
         "imageAlt": "Ilustração do plano de corte: o consumo de tecido, o aproveitamento e as peças encaixadas na largura escolhida."
       }
     },
     "faq": {
       "eyebrow": "Dúvidas de quem modela",
-      "sectionTitle": "O que a IA faz, e o que ela não faz",
+      "sectionTitle": "Dúvidas sobre o CAD e a IA",
       "seamCheck": {
-        "question": "E se o ajuste que eu pedir não fechar?",
-        "answer": "Cada pedido é remedido antes de virar molde. Se o ajuste que você pediu deixa a copa da manga menor que a cava, o molde não é dado como pronto: a diferença aparece em centímetros, na peça, e você escolhe corrigir ou seguir assim."
+        "question": "Como confiro um ajuste antes de cortar?",
+        "answer": "Use as ferramentas de medição do CAD para comparar comprimentos após cada ajuste. Se precisar, desfaça a última alteração na mesa."
       },
       "sizeChart": {
         "question": "Usa a minha tabela de medidas?",
-        "answer": "Sim. Cadastre a grade do ateliê, com a sua regra de progressão por medida, e ela passa a valer para a geração e para a graduação. Há grades padrão para começar."
+        "answer": "Cadastre a grade do ateliê para usar na geração assistida. No CAD, organize os tamanhos e ajuste a gradação ponto a ponto ou por painel."
       },
       "dxf": {
         "question": "O DXF abre no meu sistema de CAD?",
-        "answer": "A exportação DXF segue AAMA/ASTM com camadas numeradas D6673. O formato está em beta."
+        "answer": "O CAD exporta um DXF de tamanho base em milímetros, com camadas separadas para corte, costura e marcações. Confira a unidade ao abrir no seu sistema."
       },
       "readyToCut": {
         "question": "O molde sai pronto para cortar?",
-        "answer": "Sai em escala 1:1, com margem de costura, piques e sentido do fio, mais o plano de corte com o consumo estimado de tecido. A prova de modelagem continua sendo sua."
+        "answer": "O PDF sai em escala 1:1 e inclui as margens, os piques e o fio que você configurou. Confira as medidas e faça uma prova antes de cortar."
       },
       "skill": {
         "question": "Preciso saber modelar para usar?",
-        "answer": "Para começar, descreva a roupa com suas palavras e use uma tabela de medidas padrão. Antes de cortar o tecido, você precisa conferir o molde e fazer uma prova. Se está aprendendo, peça ajuda a alguém com experiência nessa etapa."
+        "answer": "Você pode começar com uma mesa vazia, importar um DXF ou pedir à IA um molde inicial. Confira as medidas e faça uma prova antes de cortar o tecido."
       },
       "versions": {
         "question": "E se eu não gostar do resultado?",
-        "answer": "Ajustar custa {adjust} crédito e você pode voltar a qualquer versão anterior sem gastar nada. O histórico não tem limite nem prazo."
+        "answer": "Um ajuste com IA custa {adjust} crédito. Use Desfazer durante a edição para voltar à geometria anterior."
       },
       "importDxf": {
         "question": "Posso partir de um molde que já tenho?",
-        "answer": "Sim, por arquivo DXF. Ler e conferir o arquivo não custa crédito; criar o molde a partir dele custa {adjust}. O recurso está em beta."
+        "answer": "Sim. Abra o DXF no CAD gratuitamente. A reconstrução opcional com IA custa {adjust} crédito."
       },
       "billing": {
         "question": "Como funciona a cobrança?",
@@ -827,15 +1008,20 @@
       }
     },
     "credits": {
-      "eyebrow": "Créditos",
-      "title": "Como usar seus créditos",
-      "body": "Você usa créditos para criar, ajustar, graduar e pedir explicações à IA. Conferir um DXF, rever versões e exportar é grátis.",
+      "eyebrow": "Plano grátis",
+      "title": "Comece a modelar gratuitamente",
+      "body": "Desenhe no CAD, grade manualmente, importe um DXF e exporte em escala real. Use os créditos do plano para pedir ajuda à IA.",
       "exportLabel": "Exporta para",
-      "planEyebrow": "Plano grátis",
-      "planUnit": "créditos por mês",
-      "planNote": "Graduação e exportação .dxf liberadas, inclusive DXF AAMA/ASTM (em beta). Renova a cada 30 dias.",
-      "planCta": "Criar minha conta",
-      "planUpsell": "Precisa de mais? Ateliê a {price}/mês, com {credits} créditos."
+      "planEyebrow": "CAD e assistente",
+      "planUnit": "créditos de IA por mês",
+      "planNote": "O plano grátis inclui ferramentas de modelagem, importação DXF e exportação em escala real.",
+      "planCta": "Criar conta grátis",
+      "planUpsell": "Precisa de mais? Ateliê a {price}/mês, com {credits} créditos.",
+      "cadFormats": {
+        "pdf": "PDF para impressão",
+        "svg": "SVG vetorial",
+        "dxf": "DXF para CAD"
+      }
     },
     "formatGroups": {
       "plotter": "Plotter",
@@ -859,40 +1045,51 @@
     },
     "skipToContent": "Pular para o conteúdo",
     "tagline": {
-      "line1": "Você descreve a peça.",
-      "line2": "A IA desenha, grada e confere as costuras.",
-      "line3": "Você corta."
+      "line1": "Desenhe e edite no CAD.",
+      "line2": "Peça ajuda à IA a qualquer momento.",
+      "line3": "Exporte em escala real."
     },
     "benefits": {
-      "eyebrow": "Por que modelar aqui",
-      "sectionTitle": "O que muda no seu fluxo de trabalho",
+      "eyebrow": "Ferramentas de modelagem",
+      "sectionTitle": "O controle do molde fica na mesa",
       "seamCheck": {
-        "title": "Costura conferida antes de você cortar",
-        "body": "Cada geração remede as costuras da peça. Quando a copa da manga não fecha na cava, a diferença aparece em centímetros, sobre o molde, antes de o tecido ser cortado."
+        "title": "Compare costuras em centímetros",
+        "body": "Meça segmentos e confira o encontro entre peças antes de imprimir."
       },
       "sizeChart": {
-        "title": "A sua grade, não uma tabela genérica",
-        "body": "Cadastre a regra de progressão do ateliê e os ajustes medida a medida. A partir daí ela vale para a geração e para a graduação."
+        "title": "Organize seus tamanhos",
+        "body": "Defina o tamanho base e adicione os tamanhos da sua coleção."
       },
       "grading": {
-        "title": "A coleção inteira graduada por {graduate} créditos",
-        "body": "Uma ação grada todos os tamanhos da sua grade. Gerar ou ajustar uma peça custa {adjust}."
+        "title": "Grade por ponto ou por painel",
+        "body": "Ajuste o deslocamento em cada eixo e confira os contornos sobrepostos."
       },
       "export": {
-        "title": "Escala 1:1, com margem, piques e sentido do fio",
-        "body": "São {formats} formatos, do PLT de plotter ao PDF A4 ladrilhado, mais o plano de corte com o consumo estimado de tecido."
+        "title": "Prepare o molde para imprimir",
+        "body": "Exporte PDF em escala real ou envie o desenho vetorial em DXF ou SVG."
       },
       "correction": {
-        "title": "Corrigir uma manga não custa crédito",
-        "body": "A correção de costura é gratuita, quantas vezes for preciso. O crédito é gasto quando você gera ou grada."
+        "title": "Edite sem perder o passo anterior",
+        "body": "Use Desfazer para revisar ajustes de curvas, margens, pences ou piques."
       }
     },
     "finalCta": {
       "eyebrow": "Comece agora",
-      "title": "Qual peça você quer fazer?",
-      "body": "Use os {credits} créditos do plano grátis para criar seu primeiro molde ou ajustar uma peça que você já tem.",
-      "cta": "Começar com {credits} créditos grátis",
-      "note": "Sem cartão de crédito. O plano grátis renova a cada 30 dias."
+      "title": "Abra a mesa e comece seu próximo molde.",
+      "body": "Desenhe no CAD ou importe um DXF. O assistente fica disponível durante a modelagem.",
+      "cta": "Começar grátis",
+      "note": "Sem cartão. Os créditos de IA renovam a cada 30 dias."
+    },
+    "assistant": {
+      "eyebrow": "IA dentro do CAD",
+      "title": "Peça um ajuste na peça que você está editando.",
+      "body": "Selecione um painel criado à mão, gerado ou importado e descreva o que quer mudar. Confira o resultado na própria mesa e desfaça se precisar.",
+      "example": "Aumente a largura do bolso para 25 cm.",
+      "preview": "Exemplo de ajuste",
+      "comparison": "Comparar medidas do bolso",
+      "before": "Antes",
+      "after": "Depois",
+      "dimensions": "Bolso · {width} × 15 cm"
     }
   },
   "Login": {
@@ -1025,7 +1222,10 @@
     "step3": {
       "title": "Seu primeiro molde",
       "startModeLabel": "Como você quer começar?",
-      "createModeTitle": "Criar do zero",
+      "manualModeTitle": "Desenhar no CAD",
+      "manualModeSubtitle": "Comece com uma mesa vazia e edite em centímetros.",
+      "manualCta": "Abrir editor CAD",
+      "createModeTitle": "Gerar com IA",
       "createModeSubtitle": "Descreva a peça e a IA cria uma primeira versão.",
       "importModeTitle": "Importar um molde existente",
       "importModeSubtitle": "Envie um DXF, confira as peças e ajuste com a IA.",
@@ -1040,7 +1240,7 @@
       "generateError": "Não foi possível gerar seu molde agora. Tente de novo.",
       "declined": "A IA não conseguiu modelar essa peça. Experimente uma das sugestões ou descreva outro modelo.",
       "insufficient": "Você não tem créditos suficientes. Selecione “Pular por agora” para consultar seu saldo e os planos.",
-      "importCost": "Conferir o DXF é grátis. Criar o molde custa {cost, plural, one {# crédito} other {# créditos}}."
+      "importCost": "Abra o DXF como um molde editável e confira as medidas no CAD."
     }
   },
   "VerificationEmail": {
@@ -1117,14 +1317,14 @@
     "progressLabel": "{done} de {total}",
     "dismissLabel": "Fechar checklist",
     "doneLabel": "Concluído",
-    "step1Title": "Gerar seu primeiro molde",
-    "step1Description": "Você já criou seu primeiro molde com a IA.",
+    "step1Title": "Criar seu primeiro painel",
+    "step1Description": "Desenhe ou importe uma peça editável no CAD.",
     "step2Title": "Configurar tabela de medidas",
     "step2Description": "Cadastre as medidas do seu público para graduar moldes automaticamente.",
     "step2Cta": "Configurar",
     "step3Title": "Exportar um PDF",
-    "step3Description": "Baixe seu molde pronto para impressão e corte.",
-    "step3Cta": "Exportar",
+    "step3Description": "Use PDF na barra de ferramentas do CAD para imprimir em escala real.",
+    "step3Cta": "Abrir CAD",
     "step4Title": "Importar moldes existentes",
     "step4Description": "Já tem moldes em .dxf? Importe para continuar trabalhando neles aqui.",
     "step4Cta": "Importar",
@@ -1136,8 +1336,8 @@
     "title": "Novo molde",
     "subtitle": "Como você quer começar?",
     "promptOption": {
-      "title": "Começar com prompt",
-      "subtitle": "Descreva a peça em texto livre e a IA gera o molde."
+      "title": "Abrir mesa CAD",
+      "subtitle": "Desenhe um molde ou peça ajuda à IA dentro do editor."
     },
     "formOption": {
       "title": "Preencher formulário",
@@ -1162,12 +1362,9 @@
     "chartLoading": "Carregando…",
     "chartLoadFailed": "Não foi possível carregar as tabelas de medidas. O molde vai usar a grade ativa da conta.",
     "chartGenderNote": "A tabela escolhida define se o molde é traçado no bloco feminino ou masculino.",
-    "engineNote": "Define quais tipos de peça o molde pode traçar. Fica fixo depois do primeiro molde gerado.",
-    "typeUnsupportedByEngine": "O motor de modelagem atual ainda não traça este tipo de peça.",
     "buyCreditsLink": "Comprar créditos",
     "field": {
       "name": "Nome do molde",
-      "engine": "Motor de modelagem",
       "type": "Tipo de peça",
       "sizeChart": "Tabela de medidas",
       "neckline": "Decote",
@@ -1239,6 +1436,8 @@
     "reasonGraduate": "Graduação"
   },
   "PatternGrid": {
+    "listView": "Visualizar em lista",
+    "gridView": "Visualizar em grade",
     "countLabel": "{count, plural, =0 {Nenhum molde} one {# molde} other {# moldes}}",
     "searchPlaceholder": "Buscar molde…",
     "typeFilterAll": "Todos os tipos",
@@ -1248,6 +1447,7 @@
     "noMatchesDescription": "Tente outro termo de busca ou filtro.",
     "importCardLabel": "Importar molde · .dxf",
     "emptyAction": "Criar meu primeiro molde",
+    "assistedStart": "Criar com assistência",
     "newPatternButton": "＋ Novo molde"
   },
   "SizeCharts": {
@@ -1322,27 +1522,7 @@
       "rise": "Gancho",
       "bustPointHeight": "Altura do ápice do busto",
       "bustSpan": "Afastamento do busto",
-      "waistToArmpit": "Cintura à axila",
-      "shoulderToWrist": "Ombro ao pulso",
-      "wrist": "Circunferência do pulso",
-      "underbust": "Contorno abaixo do busto",
-      "bustPointToUnderbust": "Ápice do busto à linha abaixo do busto",
-      "bustFront": "Arco do busto (frente)",
-      "waistToUnderbust": "Cintura à linha abaixo do busto",
-      "seat": "Circunferência do assento",
-      "waistToSeat": "Cintura ao assento",
-      "waistToKnee": "Cintura ao joelho",
-      "waistToFloor": "Cintura ao chão",
-      "inseam": "Entreperna",
-      "shoulderToElbow": "Ombro ao cotovelo",
-      "head": "Circunferência da cabeça",
-      "crossSeam": "Gancho total (frente e costas)",
-      "crossSeamFront": "Gancho total (frente)",
-      "knee": "Circunferência do joelho",
-      "seatBack": "Circunferência do assento (costas)",
-      "waistBack": "Circunferência da cintura (costas)",
-      "waistToUpperLeg": "Cintura à coxa",
-      "hpsToWaistFront": "Ombro à cintura (frente)"
+      "waistToFloor": "Cintura ao chão"
     },
     "bodyType": {
       "straight": "reto",
@@ -1373,27 +1553,7 @@
       "rise": "Meça sentada(o), da cintura até o assento, passando entre as pernas.",
       "bustPointHeight": "Meça do ombro até a ponta do busto (ápice), acompanhando a curva do peito.",
       "bustSpan": "Meça a distância entre as pontas (ápices) do busto, de um lado a outro.",
-      "waistToArmpit": "Meça verticalmente da cintura até a altura da axila, com o braço encostado ao lado do corpo.",
-      "shoulderToWrist": "Meça da ponta do ombro até o osso do pulso, com o braço estendido ao lado do corpo.",
-      "wrist": "Meça ao redor do pulso, logo abaixo do osso.",
-      "underbust": "Meça ao redor do tórax, logo abaixo do busto.",
-      "bustPointToUnderbust": "Meça verticalmente do ápice do busto até a linha logo abaixo do busto.",
-      "bustFront": "Meça o arco do busto pela frente, de lateral a lateral, passando pelos ápices.",
-      "waistToUnderbust": "Meça verticalmente da cintura até a linha logo abaixo do busto.",
-      "seat": "Sentada(o) em uma cadeira, meça ao redor da parte mais larga do quadril e do bumbum em contato com o assento.",
-      "waistToSeat": "Meça verticalmente da cintura até a altura do assento (a mesma referência da medida de circunferência do assento).",
-      "waistToKnee": "Meça verticalmente da cintura até o meio do joelho, pela lateral do corpo.",
-      "waistToFloor": "Meça verticalmente da cintura até o chão, pela lateral do corpo, sem sapatos.",
-      "inseam": "Meça da virilha até o tornozelo, pela parte interna da perna.",
-      "shoulderToElbow": "Meça da ponta do ombro até o cotovelo, com o braço levemente dobrado.",
-      "head": "Meça ao redor da cabeça, logo acima das sobrancelhas e das orelhas.",
-      "crossSeam": "Sentada(o), meça da cintura na frente, passando entre as pernas, até a cintura nas costas.",
-      "crossSeamFront": "A mesma medida do gancho total, mas só a parte da frente até entre as pernas.",
-      "knee": "Meça ao redor do joelho, no meio da perna.",
-      "seatBack": "Meça, pelas costas, a metade da circunferência do assento (de lateral a lateral, passando pelo bumbum).",
-      "waistBack": "Meça, pelas costas, a metade da circunferência da cintura (de lateral a lateral).",
-      "waistToUpperLeg": "Meça verticalmente da cintura até a altura da virilha, pela lateral do corpo.",
-      "hpsToWaistFront": "Meça da costura do ombro até a cintura, passando pela frente do corpo, sobre o busto."
+      "waistToFloor": "Meça verticalmente da cintura até o chão, pela lateral do corpo, sem sapatos."
     },
     "baseSizeTag": "base"
   },
@@ -1778,6 +1938,13 @@
     "verificationSectionLabel": "Verificação",
     "confirmSkirt": "Usar {length, number} cm como comprimento da saia, sem margem. Confirme se o painel está na vertical e a medida vai da cintura à barra.",
     "confirmTrousers": "Usar {length, number} cm como comprimento da calça, sem margem. Confirme se a perna está na vertical e a medida vai da cintura à barra.",
+    "cadOpen": "Abrir no CAD · grátis",
+    "cadOpening": "Abrindo no CAD…",
+    "cadError": "Não foi possível importar os contornos. Confira a escala, as camadas e o tamanho do arquivo.",
+    "cadPiece": "Painel {number}",
+    "cadUnit": "Unidade do arquivo",
+    "chooseUnit": "Selecione a unidade",
+    "cadNote": "Abra os contornos de corte como painéis editáveis. A costura entra como linha auxiliar. As regras do RUL não são aplicadas. Para ajustar uma peça, selecione-a no CAD e use Pedir à IA.",
     "reconstructionNote": "A IA usa o desenho e as medidas do DXF para criar um molde editável. O contorno pode mudar. Compare as medidas com o original antes de cortar.",
     "checks": {
       "unitCm": "Unidade reconhecida: {unit}",
@@ -1796,7 +1963,7 @@
     },
     "balanceLabel": "Saldo: {balance, plural, one {# crédito} other {# créditos}}",
     "cancelButton": "Cancelar",
-    "createButton": "Importar molde · {cost, plural, one {# crédito} other {# créditos}}",
+    "createButton": "Reconstruir com IA · {cost, plural, one {# crédito} other {# créditos}}",
     "creatingLabel": "Reconstruindo molde…",
     "createError": "Não foi possível reconstruir o molde a partir deste arquivo. Tente novamente.",
     "imageFailedError": "Não foi possível preparar a imagem de prévia para envio. Tente novamente.",

@@ -54,8 +54,8 @@ export function Sidebar({
   const router = useRouter();
 
   return (
-    <div className="border-border bg-surface flex h-full w-[200px] flex-col border-r p-[14px]">
-      <nav className="flex flex-col gap-1">
+    <div className="studio-sidebar flex h-full w-[216px] flex-col p-4 pt-8">
+      <nav className="flex flex-col gap-2">
         <NavItem
           label={t("myPatternsLabel")}
           icon={Folder}

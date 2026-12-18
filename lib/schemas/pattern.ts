@@ -78,8 +78,7 @@ const ConflictEntrySchema = z.object({
   markers: z.array(MarkerSchema),
   // #241: graded sizes where this pair also misses tolerance. A plain
   // string array, not z.enum(SizeLabel) -- a stale value would fail the
-  // WHOLE blob's safeParse rather than just this one entry, the same
-  // reason pattern.engine below stays a loose string.
+  // whole blob's safeParse rather than just this entry.
   sizes: z.array(z.string()).optional(),
 });
 
@@ -122,11 +121,6 @@ const PatternSchema = z
     sizesPending: z.array(z.string()),
     sizeTable: z.record(z.string(), MeasurementsSchema),
     sizeChartName: z.string().optional(),
-    // #267: a plain string, not z.enum(ENGINE_IDS) -- an enum would fail
-    // the WHOLE blob's safeParse the day an engine id is ever retired,
-    // turning one bad string into a 404 for the whole pattern.
-    // engineFor (lib/draft/engine/capability.ts) is the real narrowing.
-    engine: z.string().optional(),
     pieces: z.array(PieceSchema),
     spec: GarmentSpecSchema.optional(),
     viewBox: z.object({ w: z.number(), h: z.number() }).optional(),
@@ -150,7 +144,14 @@ const PatternSchema = z
     path: ["baseSize"],
   });
 
+export const CadSnapshotSchema = z.object({
+  revision: z.number().int().nonnegative(),
+  sourceVersion: z.number().int().nonnegative(),
+  document: z.record(z.string(), z.unknown()),
+});
+
 export const PatternStateSchema = z.object({
+  cad: CadSnapshotSchema.optional(),
   pattern: PatternSchema,
   chat: z.array(ChatMessageSchema),
   conflict: ConflictInfoSchema.nullable(),
@@ -187,16 +188,14 @@ export const PatternStateSchema = z.object({
 // request already named a value validateSpec recognizes, which a schema
 // that had already coerced or defaulted anything would have destroyed.
 export const GenerateBodySchema = z.object({
+  cadRevision: z.number().int().nonnegative().optional(),
   message: z.unknown().optional(),
   images: z.unknown().optional(),
   answering: z.unknown().optional(),
   importContext: z.unknown().optional(),
   formSpec: z.unknown().optional(),
   sizeChartId: z.unknown().optional(),
-  // #269 Fase 5: the engine the NEW-PATTERN FORM's own Select chose, honored
-  // only on this pattern's first-ever draft (the route narrows it via
-  // isEngineId, the real trust boundary -- z.unknown() here for the same
-  // reason every other field above stays untyped at the schema layer).
+  // Older clients send this field. The route rejects alternate engines.
   engine: z.unknown().optional(),
   // #265: the piece the editor had selected when this turn was sent. The
   // route reads it tolerantly (only a string is looked at) and resolves it

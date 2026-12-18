@@ -1,10 +1,9 @@
 import type { PatternState } from "@/lib/types";
-import { staticSectionsFor, buildDynamicSection } from "./prompt";
+import { STATIC_SECTIONS, buildDynamicSection } from "./prompt";
 import { buildHistory } from "./history";
-import { toolFor, parseRawToolInput } from "./schema";
+import { GARMENT_TOOL, parseRawToolInput } from "./schema";
 import { resolveDecision, type AiDecision } from "./decision";
 import type { ProposeImage, ProposeOptions, ProposeTelemetry } from "./options";
-import { engineFor } from "@/lib/draft/engine/capability";
 import { getProvider } from "./provider/registry";
 import { LlmProposeError, type LlmCallResult } from "./provider/types";
 import {
@@ -31,10 +30,6 @@ export async function proposeGarment(
   state: PatternState,
   opts: ProposeOptions,
 ): Promise<AiDecision> {
-  // #267: reads the pattern's own FROZEN engine (absent -> the default) --
-  // never a bare default -- so the prompt/tool never disagree with what
-  // will actually draft the spec this call produces.
-  const engine = engineFor(state.pattern.engine);
   const provider = getProvider();
   const routeOpenAI = provider.id === "openai" && !opts.evalRun;
   const primary =
@@ -70,9 +65,9 @@ export async function proposeGarment(
           },
         },
       }),
-      systemStatic: staticSectionsFor(engine),
+      systemStatic: STATIC_SECTIONS,
       systemDynamic,
-      tool: toolFor(engine),
+      tool: GARMENT_TOOL,
       toolChoice: "propose_garment",
       messages,
       images: opts.images,

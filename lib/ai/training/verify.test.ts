@@ -37,7 +37,6 @@ describe("draftsCleanly", () => {
   it("returns false without drafting when checkEngineSupport reports a type gap", () => {
     checkEngineSupport.mockReturnValue([{ kind: "type" }]);
     const result = draftsCleanly(
-      "moldai" as never,
       {} as never,
       COMBO,
       {} as never,
@@ -51,7 +50,6 @@ describe("draftsCleanly", () => {
   it("returns false without drafting when checkEngineSupport reports a measurements gap", () => {
     checkEngineSupport.mockReturnValue([{ kind: "measurements" }]);
     const result = draftsCleanly(
-      "moldai" as never,
       {} as never,
       COMBO,
       {} as never,
@@ -68,7 +66,6 @@ describe("draftsCleanly", () => {
       throw new Error("boom");
     });
     const result = draftsCleanly(
-      "moldai" as never,
       {} as never,
       COMBO,
       {} as never,
@@ -82,7 +79,6 @@ describe("draftsCleanly", () => {
     checkEngineSupport.mockReturnValue([]);
     draftGarment.mockReturnValue({ pieces: [], seamGraph: {} });
     const result = draftsCleanly(
-      "moldai" as never,
       {} as never,
       COMBO,
       {} as never,
@@ -97,7 +93,6 @@ describe("draftsCleanly", () => {
     draftGarment.mockReturnValue({ pieces: [{}], seamGraph: {} });
     seamCheck.mockReturnValue([]);
     const result = draftsCleanly(
-      "moldai" as never,
       {} as never,
       COMBO,
       {} as never,
@@ -112,7 +107,6 @@ describe("draftsCleanly", () => {
     draftGarment.mockReturnValue({ pieces: [{}], seamGraph: {} });
     seamCheck.mockReturnValue([{ key: "some-other-conflict" }]);
     const result = draftsCleanly(
-      "moldai" as never,
       {} as never,
       COMBO,
       {} as never,
@@ -131,7 +125,6 @@ describe("draftsCleanly", () => {
       fields: { armholeDeepenCm: 3 },
     };
     const result = draftsCleanly(
-      "moldai" as never,
       {} as never,
       comboWithArmhole,
       {} as never,

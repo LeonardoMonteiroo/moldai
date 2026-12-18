@@ -94,17 +94,16 @@ export function OnboardingChecklistCard({
 
   if (dismissed) return null;
 
-  // A blank pattern reports garmentType: null (lib/db/pattern.ts's
-  // listPatternsForUser) -- only a drafted one counts, regardless of
-  // whether it came from chat, an import, or a sloper copy.
-  const hasGeneratedPattern = patterns.some((p) => p.garmentType !== null);
+  const hasDraftedPattern = patterns.some(
+    (pattern) => pattern.hasPieces ?? pattern.garmentType !== null,
+  );
   const mostRecentPatternId = patterns[0]?.id ?? null;
 
   const steps: Step[] = [
     {
       titleKey: "step1Title",
       descriptionKey: "step1Description",
-      done: hasGeneratedPattern,
+      done: hasDraftedPattern,
     },
     {
       titleKey: "step2Title",
@@ -118,9 +117,7 @@ export function OnboardingChecklistCard({
       descriptionKey: "step3Description",
       done: checklist.hasExported,
       ctaKey: "step3Cta",
-      href: mostRecentPatternId
-        ? `/pattern/${mostRecentPatternId}/export`
-        : undefined,
+      href: mostRecentPatternId ? `/pattern/${mostRecentPatternId}` : undefined,
     },
     {
       titleKey: "step4Title",

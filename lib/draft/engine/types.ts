@@ -3,7 +3,7 @@ import type { Measurements } from "@/lib/measurements";
 import type { DraftedPiece } from "../core";
 import type { SeamPairDecl } from "../seams";
 import type { Translate } from "@/lib/i18n/translate";
-import type { EngineCapability, EngineId } from "./capability";
+import type { EngineCapability } from "./capability";
 
 // #267: the declared, pluggable drafting-engine contract. A leaf module --
 // every import here is `import type`, so it costs nothing at runtime and
@@ -49,30 +49,10 @@ export interface EngineDraft {
   garmentLengthCm?: number;
 }
 
-/**
- * One registered drafting engine. `"moldai"` (lib/draft/engine/moldai.ts)
- * is the only one registered by #267 -- see lib/draft/engine/registry.ts.
- *
- * `capability` MUST be the same object `lib/draft/vocabulary`-derived leaf
- * constant the engine's own capability.ts export builds (never a private
- * copy): a client component reading an engine's capability without
- * importing the engine itself (e.g. NewPatternForm disabling an
- * unsupported garment type) depends on capability being reachable through
- * the leaf `capability.ts` alone.
- */
 export interface DraftingEngine {
-  id: EngineId;
+  id: "moldai";
   capability: EngineCapability;
-  // #249/#326: `referenceMeasurements` is OPTIONAL and additive -- a caller
-  // drafting the pattern's own base size (or written before #249) omits it
-  // entirely, and every existing engine implementation keeps compiling
-  // unchanged (a function with fewer declared parameters is still a valid
-  // implementer of a type with a trailing optional one). Both engines read
-  // it today (lib/draft/garment.ts's draftAll and lib/draft/engine/
-  // freesewing/index.ts's own draft(), to normalize an explicit
-  // style.skirtLengthCm/trouserLengthCm against the pattern's actual
-  // base-size row rather than the row currently being drafted -- see
-  // lib/draft/core.ts's gradedLengthCm).
+  // Graded lengths use the original base row as their reference.
   draft(
     spec: GarmentSpec,
     base: Measurements,

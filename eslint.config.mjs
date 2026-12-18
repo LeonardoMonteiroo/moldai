@@ -36,6 +36,8 @@ const eslintConfig = defineConfig([
     // reports a warning about someone else's file. .prettierignore already
     // lists this directory for the same reason.
     "coverage/**",
+    "cad/**",
+    "public/cad/**",
     // Agent worktrees are full checkouts of this same repo, complete with
     // their own node_modules and .next. The patterns above are root-relative,
     // so a nested checkout's build output is not covered by them -- left

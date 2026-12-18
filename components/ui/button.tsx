@@ -9,7 +9,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        default: "bg-primary text-primary-foreground hover:bg-olive-dark",
         destructive:
           "bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
         outline:
@@ -20,7 +20,7 @@ const buttonVariants = cva(
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
         destructiveOutline: "border-alert text-alert hover:bg-amber-bg border",
-        // selected navigation row: olive tint, no hairline
+        // Selected navigation row on the shared accent surface.
         soft: "bg-accent text-accent-foreground hover:bg-accent",
         // toggled-on chrome control (piece details, active filters)
         accent:
@@ -41,9 +41,9 @@ const buttonVariants = cva(
         // They live here, as sizes on the primitive, rather than as
         // per-call-site className overrides, per CLAUDE.md.
         marketing:
-          "rounded-full px-3 py-2 text-base font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]",
+          "rounded-btn px-6 py-3 text-base font-semibold transition-colors duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]",
         marketingSm:
-          "rounded-full px-3 py-2 text-sm font-semibold transition-all duration-700 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]",
+          "rounded-btn px-4 py-2 text-sm font-semibold transition-colors duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] active:scale-[0.98]",
         "icon-xs": "size-6 rounded-md [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-8",
         "icon-lg": "size-10",

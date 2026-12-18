@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { useEditorStore } from "@/lib/store";
 import { relativeTime } from "@/lib/format";
@@ -8,21 +8,21 @@ import { AppShell } from "@/components/shared/AppShell";
 import { ActionErrorNotice } from "@/components/shared/ActionErrorNotice";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ChatPanel } from "./ChatPanel";
-import { CanvasArea } from "./CanvasArea";
+import { CadWorkspace } from "./CadWorkspace";
 import { HeaderActions } from "./HeaderActions";
 import { PaywallModal } from "./PaywallModal";
 
 export function EditorShell({
   userEmail,
   patternId,
+  initialPrint = false,
 }: {
   userEmail: string;
   patternId: string;
+  initialPrint?: boolean;
 }) {
   const t = useTranslations("EditorShell");
   const tf = useTranslations("Format");
-  const [panel, setPanel] = useState<"chat" | "canvas">("chat");
   const ready = useEditorStore((s) => s.ready);
   const pattern = useEditorStore((s) => s.pattern);
   const credits = useEditorStore((s) => s.credits);
@@ -117,39 +117,11 @@ export function EditorShell({
           {/* A notice, not a replacement: the pattern is intact, only the last
               action was not applied. */}
           {error && <ActionErrorNotice onDismiss={clearError} />}
-          <div className="border-border grid grid-cols-2 gap-1 border-b p-1 lg:hidden">
-            {(["chat", "canvas"] as const).map((id) => (
-              <Button
-                key={id}
-                variant={panel === id ? "accent" : "ghost"}
-                aria-pressed={panel === id}
-                onClick={() => setPanel(id)}
-              >
-                {t(id)}
-              </Button>
-            ))}
-          </div>
-          {/* Keep both panels mounted to preserve drafts and zoom across switches. */}
-          <div className="flex min-h-0 flex-1">
-            <div
-              className={
-                panel === "chat"
-                  ? "flex min-h-0 flex-1 lg:contents"
-                  : "hidden lg:contents"
-              }
-            >
-              <ChatPanel />
-            </div>
-            <div
-              className={
-                panel === "canvas"
-                  ? "flex min-h-0 min-w-0 flex-1 lg:contents"
-                  : "hidden lg:contents"
-              }
-            >
-              <CanvasArea />
-            </div>
-          </div>
+          <CadWorkspace
+            key={pattern.id}
+            pattern={pattern}
+            initialPrint={initialPrint}
+          />
         </AppShell>
       </div>
       <PaywallModal />

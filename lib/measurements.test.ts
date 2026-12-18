@@ -149,12 +149,7 @@ describe("CORE_MEASUREMENT_KEYS / EXTENDED_MEASUREMENT_KEYS / MEASUREMENT_KEYS (
     expect(overlap).toEqual([]);
   });
 
-  // #269: the original nine, plus four #132/bust-dart-shaping fields
-  // promoted out of EXTENDED (a FreeSewing design requires each outright),
-  // plus 14 genuinely new keys with no moldai-side fallback at all, plus 6
-  // more added for the trousers/Titan follow-up (a fitted front/back-split
-  // trouser block moldai's own straight-leg simplification never needed).
-  it("CORE_MEASUREMENT_KEYS has the original nine, the four promoted keys, the 14 freesewing-only keys, the 6 trouser-family keys, and hpsToWaistFront", () => {
+  it("requires only the measurements used by Moldai", () => {
     expect(CORE_MEASUREMENT_KEYS).toEqual([
       "bust",
       "waist",
@@ -169,31 +164,11 @@ describe("CORE_MEASUREMENT_KEYS / EXTENDED_MEASUREMENT_KEYS / MEASUREMENT_KEYS (
       "bustPointHeight",
       "neckGirth",
       "bustSpan",
-      "waistToArmpit",
-      "shoulderToWrist",
-      "wrist",
-      "underbust",
-      "bustPointToUnderbust",
-      "bustFront",
-      "waistToUnderbust",
-      "seat",
-      "waistToSeat",
-      "waistToKnee",
       "waistToFloor",
-      "inseam",
-      "shoulderToElbow",
-      "head",
-      "crossSeam",
-      "crossSeamFront",
-      "knee",
-      "seatBack",
-      "waistBack",
-      "waistToUpperLeg",
-      "hpsToWaistFront",
     ]);
   });
 
-  it("EXTENDED_MEASUREMENT_KEYS carries only the four fields no registered FreeSewing design reads", () => {
+  it("keeps the four optional refinements", () => {
     expect(EXTENDED_MEASUREMENT_KEYS).toEqual([
       "highBust",
       "shoulderSlope",

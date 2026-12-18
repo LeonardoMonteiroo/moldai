@@ -27,7 +27,7 @@ export interface LlmTurn {
 
 // Byte-shape-identical to the Anthropic SDK's own Tool type on purpose:
 // lib/ai/prompt.test.ts pins a sha256 of
-// `JSON.stringify(toolFor("moldai"))` -- renaming `input_schema` here would
+// `JSON.stringify(GARMENT_TOOL("moldai"))` -- renaming `input_schema` here would
 // change that hash even though nothing about the PROMPT or SCHEMA changed.
 export interface LlmTool {
   name: string;

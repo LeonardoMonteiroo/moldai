@@ -38,8 +38,8 @@ export function LegalPage({
   return (
     <MarketingShell signedIn={signedIn}>
       <section className="bg-paper">
-        <div className="mx-auto flex max-w-[680px] flex-col gap-6 px-4 pt-24 pb-12 sm:px-6">
-          <h1 className="text-4xl font-semibold text-balance sm:text-5xl">
+        <div className="mx-auto flex max-w-[680px] flex-col gap-6 px-4 py-12 sm:px-6">
+          <h1 className="marketing-hero-title text-balance">
             {t(`${kind}.title`)}
           </h1>
           <p className="text-muted-2 text-lg text-pretty">

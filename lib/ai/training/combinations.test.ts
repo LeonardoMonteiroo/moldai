@@ -7,8 +7,7 @@ import {
 } from "./combinations";
 import { draftsCleanly } from "./verify";
 import { validateSpec } from "@/lib/draft/garment";
-import { DEFAULT_ENGINE_ID } from "@/lib/draft/engine/capability";
-import { getEngine } from "@/lib/draft/engine/registry";
+import { MOLDAI_CAPABILITY } from "@/lib/draft/engine/capability";
 import { SIZE_TABLE, SIZE_TABLE_MALE } from "@/lib/measurements";
 import { t } from "@/lib/i18n/test-translate";
 import type { Gender } from "@/lib/types";
@@ -22,7 +21,7 @@ import type { Gender } from "@/lib/types";
 // before scripts/generate-training-data.ts would otherwise silently filter
 // it out at runtime.
 
-const capability = getEngine(DEFAULT_ENGINE_ID).capability;
+const capability = MOLDAI_CAPABILITY;
 
 function baseRowFor(gender: Gender) {
   return gender === "male" ? SIZE_TABLE_MALE.M : SIZE_TABLE.M;
@@ -48,7 +47,6 @@ describe("enumerateApplyCombinations", () => {
     for (const combo of combos) {
       const spec = validateSpec(specPayloadFor(combo));
       const ok = draftsCleanly(
-        DEFAULT_ENGINE_ID,
         capability,
         combo,
         spec,

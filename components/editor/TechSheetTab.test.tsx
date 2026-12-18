@@ -120,27 +120,6 @@ describe("TechSheetTab", () => {
     ).not.toBeInTheDocument();
   });
 
-  // #267: unlike sizeChartName, the engine chip always renders -- absent
-  // pattern.engine resolves through engineFor to the real default, since
-  // there's always an actual engine, never a name that would need to be
-  // guessed.
-  it("names the drafting engine, defaulting to moldai for a pattern with no engine recorded", () => {
-    renderWithIntl(<TechSheetTab pattern={pattern()} />);
-
-    expect(screen.getByText(ptBR.TechSheetTab.chipEngine)).toBeInTheDocument();
-    expect(
-      screen.getByText(ptBR.TechSheetTab.engine.moldai),
-    ).toBeInTheDocument();
-  });
-
-  it("names the pattern's own frozen engine when one is recorded", () => {
-    renderWithIntl(<TechSheetTab pattern={pattern({ engine: "moldai" })} />);
-
-    expect(
-      screen.getByText(ptBR.TechSheetTab.engine.moldai),
-    ).toBeInTheDocument();
-  });
-
   // #332: the "Parâmetros" panel. fit/stretch used to be two chips in the
   // summary row and are rows here now. #353: seamAllowanceCm is NOT -- it
   // stays with the piece cards, which every drafter already gives a
@@ -345,9 +324,7 @@ describe("TechSheetTab", () => {
       ).not.toBeInTheDocument();
     });
 
-    // The frozen size chart and engine already have the chips above; the
-    // panel must not say either a second time.
-    it("does not repeat the size chart or engine the chips already state", () => {
+    it("does not repeat the size chart", () => {
       renderWithIntl(
         <TechSheetTab
           pattern={pattern({
@@ -364,9 +341,6 @@ describe("TechSheetTab", () => {
       );
 
       expect(screen.getAllByText("Grade da casa")).toHaveLength(1);
-      expect(screen.getAllByText(ptBR.TechSheetTab.engine.moldai)).toHaveLength(
-        1,
-      );
     });
   });
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toolFor } from "./schema";
+import { GARMENT_TOOL } from "./schema";
 import {
   NECKLINES,
   SLEEVES,
@@ -20,8 +20,7 @@ import {
   TROUSER_LENGTH_TOKENS,
 } from "@/lib/draft/garment";
 import { MEASUREMENT_RANGES } from "@/lib/measurements";
-import { DEFAULT_ENGINE_ID } from "@/lib/draft/engine/capability";
-import { getEngine } from "@/lib/draft/engine/registry";
+import { MOLDAI_CAPABILITY } from "@/lib/draft/engine/capability";
 import { CLARIFY_QUESTION_FIELDS } from "@/lib/types";
 
 interface Prop {
@@ -32,7 +31,7 @@ interface Prop {
   items?: Prop;
 }
 
-const TOOL = toolFor(DEFAULT_ENGINE_ID);
+const TOOL = GARMENT_TOOL;
 const input = TOOL.input_schema as unknown as {
   properties: Record<string, Prop>;
 };
@@ -49,16 +48,10 @@ describe("propose_garment tool schema", () => {
     }
   });
 
-  // #269: iterates the ACTIVE ENGINE's own declared measurement keys
-  // (required+optional), not the whole global MEASUREMENT_RANGES table --
-  // MOLDAI_CAPABILITY.measurements deliberately excludes 14 keys no moldai
-  // drafter reads (freesewing-only), so asserting against every
-  // MEASUREMENT_RANGES entry would fail for those, which is correct: the
-  // AI must not be told a moldai-drafted garment can override a field
-  // moldai silently ignores.
+  // Only overrideable measurements belong in the tool schema.
   it("bounds every measurement override with MEASUREMENT_RANGES", () => {
     const overrides = spec.measurementOverrides.properties!;
-    const capability = getEngine(DEFAULT_ENGINE_ID).capability;
+    const capability = MOLDAI_CAPABILITY;
     const keys = [
       ...capability.measurements.required,
       ...capability.measurements.optional,
@@ -77,7 +70,7 @@ describe("propose_garment tool schema", () => {
   // type moldai can't draft. Same "engine capability, not app vocabulary"
   // precedent the measurement-bounds test above already follows.
   it("enums match the validator's catalogs", () => {
-    const capability = getEngine(DEFAULT_ENGINE_ID).capability;
+    const capability = MOLDAI_CAPABILITY;
     expect(spec.type.enum).toEqual(capability.types);
     expect(spec.gender.enum).toEqual(GENDERS);
     expect(style.neckline.enum).toEqual(NECKLINES);

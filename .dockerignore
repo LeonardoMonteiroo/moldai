@@ -18,3 +18,7 @@ Dockerfile
 docker-compose*.yml
 .dockerignore
 coverage
+
+cad/node_modules
+cad/out
+public/cad

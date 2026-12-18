@@ -9,13 +9,11 @@ import {
 } from "@/lib/draft/garment";
 import { MEASUREMENT_RANGES } from "@/lib/measurements";
 import { CLARIFY_QUESTION_FIELDS } from "@/lib/types";
-import { ENGINE_IDS } from "@/lib/draft/engine/capability";
+import { MOLDAI_CAPABILITY } from "@/lib/draft/engine/capability";
 import type {
-  EngineId,
   EngineCapability,
   StyleEnums,
 } from "@/lib/draft/engine/capability";
-import { getEngine } from "@/lib/draft/engine/registry";
 
 // Raw shape as returned by the model's tool_use block, before validation —
 // `spec` here is untrusted/unknown-shaped input, not yet a GarmentSpec.
@@ -90,16 +88,7 @@ function measurementProperties(capability: EngineCapability) {
   );
 }
 
-// #269: a JSON Schema `enum` is one flat list -- it cannot express "valid
-// values differ by the sibling `type` field" the way lib/ai/prompt.ts's own
-// styleEnumLine prose can. This renders the UNION across every type the
-// engine supports (a "shirt collar" is a syntactically valid tool call
-// regardless of type), deliberately coarser than the prompt's own per-type
-// guidance: the schema's job is shape validation (reject "collar: gnorf"
-// outright), not the nuanced per-type constraint -- checkEngineSupport
-// stays the real, final gate that would report a type-specific mismatch
-// (e.g. "sleeve: short" for a freesewing blouse) even though the schema
-// itself allowed the tool call through.
+// Merge the applicable garment values for the flat JSON Schema enum.
 function styleEnumUnion(
   capability: EngineCapability,
   field: keyof StyleEnums,
@@ -154,6 +143,8 @@ function buildTool(capability: EngineCapability): LlmTool {
             },
             style: {
               type: "object",
+              description:
+                "Include only keys applicable to spec.type in the style list. Omit unrelated keys instead of setting them to false or 'none'.",
               properties: {
                 neckline: {
                   type: "string",
@@ -266,14 +257,4 @@ function buildTool(capability: EngineCapability): LlmTool {
   };
 }
 
-// #267: built EAGERLY, once per registered engine, at module load -- see
-// lib/ai/prompt.ts's STATIC_SECTIONS_BY_ENGINE for the full reasoning
-// (byte-identity across requests is what the prompt cache needs; this eager
-// build is for provability and cost, not correctness).
-export const TOOL_BY_ENGINE: Record<EngineId, LlmTool> = Object.fromEntries(
-  ENGINE_IDS.map((id) => [id, buildTool(getEngine(id).capability)]),
-) as Record<EngineId, LlmTool>;
-
-export function toolFor(id: EngineId): LlmTool {
-  return TOOL_BY_ENGINE[id];
-}
+export const GARMENT_TOOL = buildTool(MOLDAI_CAPABILITY);

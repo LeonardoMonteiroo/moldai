@@ -58,6 +58,7 @@ export function PatternCanvas({
   sleeveArmholeCm,
   seamGraph,
   gradedOverlays = [],
+  showGuides = true,
   foldLabel,
 }: {
   pieces: Piece[];
@@ -91,6 +92,7 @@ export function PatternCanvas({
   gradedOverlays?: GradedOverlay[];
   // #126: pt-BR "dobra" from the PatternData catalog, resolved by the caller
   // (CanvasArea) -- this presentational component never calls useTranslations.
+  showGuides?: boolean;
   foldLabel?: string;
 }) {
   const [pending, setPending] = useState<Point | null>(null);
@@ -297,7 +299,7 @@ export function PatternCanvas({
                 : undefined
             }
           >
-            {piece.guideOutline && (
+            {showGuides && piece.guideOutline && (
               <OutlineShape
                 outline={piece.guideOutline}
                 className="stroke-pattern-guide fill-none"
@@ -317,11 +319,11 @@ export function PatternCanvas({
               className={
                 isSelected
                   ? "fill-olive-tint stroke-ink"
-                  : "stroke-ink fill-white"
+                  : "stroke-olive fill-white"
               }
               style={{ strokeWidth: 1.7 }}
             />
-            {piece.grainline && (
+            {showGuides && piece.grainline && (
               <line
                 x1={piece.grainline.x1}
                 y1={piece.grainline.y1}

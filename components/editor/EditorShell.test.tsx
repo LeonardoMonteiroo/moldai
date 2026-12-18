@@ -105,6 +105,40 @@ describe("EditorShell", () => {
     });
   });
 
+  it("shows only CAD and preserves the chat draft when the assistant closes", async ({
+    onTestFinished,
+  }) => {
+    // jsdom does not load the CAD bundle inside srcDoc.
+    const request = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(() => new Promise<Response>(() => {}));
+    onTestFinished(() => request.mockRestore());
+    useEditorStore.setState({
+      ready: true,
+      pattern: pattern(new Date().toISOString()),
+      error: null,
+      chat: [],
+    });
+    renderWithIntl(<EditorShell userEmail="user@example.com" patternId="p1" />);
+    const drawing = screen.getByTitle(ptBR.CadWorkspace.title);
+    expect(drawing).toBeVisible();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /projeto e 3d/i })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: ptBR.CadWorkspace.ask }),
+    );
+    const input = screen.getByRole("textbox");
+    await userEvent.type(input, "Ajustar a manga");
+    await userEvent.click(
+      screen.getByRole("button", { name: ptBR.CadWorkspace.close }),
+    );
+    expect(screen.getByTitle(ptBR.CadWorkspace.title)).toBe(drawing);
+    await userEvent.click(
+      screen.getByRole("button", { name: ptBR.CadWorkspace.ask }),
+    );
+    expect(input).toHaveValue("Ajustar a manga");
+  });
+
   it("derives the saved-time label live from pattern.updatedAt, not a frozen string", () => {
     // 5 minutes before "now": the render happens a few ms later, never
     // enough to roll into the next minute bucket (lib/format.ts floors).
@@ -333,18 +367,31 @@ describe("EditorShell responsive panels", () => {
     });
   });
 
-  it("loads once and switches between conversation and pattern on mobile", async () => {
+  it("loads once and switches between conversation and pattern on mobile", async ({
+    onTestFinished,
+  }) => {
+    const request = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(() => new Promise<Response>(() => {}));
+    onTestFinished(() => request.mockRestore());
     stubMatchMedia(false);
     vi.mocked(fetchPattern).mockClear();
     renderWithIntl(<EditorShell userEmail="user@example.com" patternId="p1" />);
-    const chat = screen.getByRole("button", { name: ptBR.EditorShell.chat });
-    const canvas = screen.getByRole("button", {
-      name: ptBR.EditorShell.canvas,
-    });
-    expect(chat).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(canvas);
-    expect(canvas).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(chat);
+    const canvas = screen.getByTitle(ptBR.CadWorkspace.title);
+    expect(canvas).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: ptBR.CadWorkspace.ask }),
+    );
+    expect(
+      screen.getByRole("region", { name: ptBR.CadWorkspace.ask }),
+    ).toBeVisible();
+    await userEvent.click(
+      screen.getByRole("button", { name: ptBR.CadWorkspace.close }),
+    );
+    expect(
+      screen.queryByRole("region", { name: ptBR.CadWorkspace.ask }),
+    ).toBeNull();
+    expect(canvas).toBeVisible();
     expect(screen.getByText("Vestido")).toBeInTheDocument();
     expect(fetchPattern).toHaveBeenCalledTimes(1);
   });

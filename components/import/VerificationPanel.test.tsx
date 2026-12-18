@@ -63,6 +63,7 @@ beforeEach(() => {
   push.mockReset();
   useImportStore.setState({
     doc,
+    roles: { CUTLAYER: "cut" },
     analysis: {
       format: "dxf-generic",
       fileName: "oskar.dxf",
@@ -220,5 +221,32 @@ describe("VerificationPanel — real Importar molde", () => {
       screen.getByRole("link", { name: tImport("buyCreditsLink") }),
     ).toHaveAttribute("href", "/settings?section=plan");
     expect(push).not.toHaveBeenCalled();
+  });
+});
+it("opens the parsed DXF directly in the CAD without reconstructing a preview", async ({
+  onTestFinished,
+}) => {
+  const request = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(Response.json({ id: "p1" }));
+  onTestFinished(() => request.mockRestore());
+  useImportStore.setState({
+    pieceLabels: { "0": { label: "other", customName: "Aba" } },
+  });
+  renderWithIntl(<VerificationPanel />);
+  await userEvent.click(
+    screen.getByRole("button", { name: tImport("cadOpen") }),
+  );
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/pattern/p1"));
+  const [url, options] = request.mock.calls[0];
+  expect(url).toBe("/api/patterns/import");
+  const payload = JSON.parse(String(options?.body));
+  expect(payload.document.panels[0]).toMatchObject({
+    name: "Aba",
+    points: [
+      { x: 0, y: 5 },
+      { x: 5, y: 5 },
+      { x: 5, y: 0 },
+    ],
   });
 });

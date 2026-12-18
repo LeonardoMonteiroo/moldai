@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Bricolage_Grotesque, Archivo } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { Button } from "@/components/ui/button";
 import { Wordmark } from "@/components/shared/Wordmark";
 // global-error replaces the root layout entirely when active, so
@@ -13,12 +13,6 @@ import { Wordmark } from "@/components/shared/Wordmark";
 import messages from "@/messages/pt-BR.json";
 import { reportError } from "@/lib/observability/report";
 import "./globals.css";
-
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
-  subsets: ["latin"],
-  weight: ["600", "700"],
-});
 
 const archivo = Archivo({
   variable: "--font-archivo",
@@ -44,10 +38,7 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html
-      lang="pt-BR"
-      className={`${bricolage.variable} ${archivo.variable} h-full antialiased`}
-    >
+    <html lang="pt-BR" className={`${archivo.variable} h-full antialiased`}>
       <body className="bg-paper text-ink flex min-h-screen items-center justify-center px-4 font-sans">
         <div
           role="alert"

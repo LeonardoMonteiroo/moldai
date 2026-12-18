@@ -38,8 +38,20 @@ describe("auth screens scroll instead of clipping (#103)", () => {
       // is the card's job now (`my-auto`), so the wrapper must never carry
       // it again even if reached for on its own in a future edit.
       expect(source).not.toMatch(/items-center/);
-      expect(source).toMatch(/overflow-y-auto/);
+      // The scroll wrapper is now the shared `.studio-entry` class (checked
+      // below) rather than inline utilities; either form satisfies #103.
+      expect(source).toMatch(/overflow-y-auto|studio-entry/);
       expect(source).toMatch(/my-auto/);
     },
   );
+
+  it(".studio-entry scrolls internally without centering via align-items", () => {
+    const css = readFileSync(
+      join(process.cwd(), "app", "globals.css"),
+      "utf-8",
+    );
+    const rule = css.match(/\.studio-entry\s*\{[^}]*\}/)?.[0] ?? "";
+    expect(rule).toMatch(/overflow-y:\s*auto/);
+    expect(rule).not.toMatch(/align-items:\s*center/);
+  });
 });

@@ -1,0 +1,246 @@
+.landing {
+  --landing-paper: var(--mold-paper);
+  --landing-surface: var(--mold-surface);
+  --landing-raised: var(--mold-raised);
+  --landing-ink: var(--mold-ink);
+  --landing-muted: var(--mold-muted);
+  --landing-rule: var(--mold-rule);
+  --landing-accent: var(--mold-accent);
+  --landing-accent-hover: var(--mold-accent-hover);
+  --landing-accent-wash: var(--mold-accent-wash);
+  --landing-bright: var(--mold-on-accent);
+  --landing-focus: var(--mold-accent-hover);
+  --landing-radius: var(--mold-control-radius);
+  color: var(--landing-ink);
+  background: var(--landing-paper);
+}
+
+.landing :global(.bg-paper) {
+  background-color: var(--landing-paper);
+}
+
+.landing :global(.bg-surface) {
+  background-color: var(--landing-surface);
+}
+
+.landing :global(.bg-surface-alt) {
+  background-color: var(--landing-raised);
+}
+
+.landing :global(.bg-olive-tint) {
+  background-color: var(--landing-accent-wash);
+}
+
+.landing :global(.border-border) {
+  border-color: var(--landing-rule);
+}
+
+.landing :is(:global(.text-muted), :global(.text-muted-2)) {
+  color: var(--landing-muted);
+}
+
+.landing
+  :is(:global(.text-olive), :global(.text-olive-dark), :global(.text-primary)) {
+  color: var(--landing-accent);
+}
+
+.landing :global(.fill-coral) {
+  fill: var(--landing-accent);
+}
+
+.landing :global(.text-ink) {
+  color: var(--landing-ink);
+}
+
+.landing :focus-visible {
+  outline: 2px solid var(--landing-focus);
+  outline-offset: 3px;
+}
+
+.landing a[data-slot="button"][data-variant="default"],
+.cta a[data-slot="button"] {
+  border-radius: var(--landing-radius);
+  background: var(--landing-accent);
+  color: var(--landing-bright);
+}
+
+.landing a[data-slot="button"][data-variant="default"]:hover,
+.cta a[data-slot="button"]:hover {
+  background: var(--landing-accent-hover);
+}
+
+.heading,
+.heroTitle {
+  color: var(--landing-ink);
+  letter-spacing: -0.055em;
+}
+
+.heroTitle {
+  font-family: var(--font-archivo), var(--font-geist), sans-serif;
+  font-weight: 600;
+}
+
+.hero {
+  background: var(--landing-paper);
+  color: var(--landing-ink);
+  border-bottom: 1px solid var(--landing-rule);
+}
+
+.heroAccent {
+  color: var(--landing-accent);
+}
+
+.heroMuted {
+  color: var(--landing-muted);
+}
+
+.heroButton {
+  border-radius: var(--landing-radius);
+}
+
+.productFrame {
+  border-radius: var(--landing-radius);
+  background: var(--landing-raised);
+  border-color: var(--landing-rule);
+  box-shadow: 0 12px 32px #3a231318;
+}
+
+.productFrame .capture {
+  border-radius: 0;
+  border-top: 1px solid var(--landing-rule);
+}
+
+.expandButton {
+  color: var(--landing-ink);
+  border-radius: var(--landing-radius);
+  border: 1px solid var(--landing-rule);
+  background: var(--landing-surface);
+}
+
+.expandButton:hover {
+  border-color: var(--landing-accent);
+  color: var(--landing-accent);
+}
+
+.featureList {
+  border-top: 1px solid var(--landing-rule);
+}
+
+.plan {
+  border-radius: var(--landing-radius);
+  background: var(--landing-raised);
+}
+
+.workflow {
+  border-block: 1px solid var(--landing-rule);
+}
+
+.workflow > li + li {
+  border-top: 1px solid var(--landing-rule);
+}
+
+@media (min-width: 768px) {
+  .workflow > li + li {
+    border-top: 0;
+    border-left: 1px solid var(--landing-rule);
+  }
+}
+
+.board {
+  background-color: var(--landing-paper);
+  background-image:
+    linear-gradient(var(--landing-rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--landing-rule) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.capture {
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.capture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.detail {
+  background: var(--landing-raised);
+}
+
+.cta {
+  background: var(--landing-ink);
+  color: var(--landing-bright);
+}
+
+.cta :focus-visible {
+  outline-color: var(--landing-bright);
+}
+
+.drawing {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 280px;
+}
+
+.pattern {
+  position: relative;
+  width: 48%;
+  aspect-ratio: 20 / 15;
+  max-width: 240px;
+  border: 2px solid var(--landing-accent);
+  background: var(--landing-accent-wash);
+  justify-self: center;
+  align-self: center;
+}
+
+.pattern[data-adjusted="true"] {
+  width: 60%;
+  max-width: 300px;
+  aspect-ratio: 25 / 15;
+}
+
+.widthMark {
+  position: absolute;
+  right: -2px;
+  bottom: calc(100% + 12px);
+  left: -2px;
+  display: grid;
+  height: 10px;
+  place-items: center;
+  border-inline: 1px solid var(--landing-muted);
+  background: linear-gradient(var(--landing-muted), var(--landing-muted))
+    center / 100% 1px no-repeat;
+}
+
+.heightMark {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: calc(100% + 10px);
+  display: grid;
+  width: 10px;
+  place-items: center;
+  border-block: 1px solid var(--landing-muted);
+  background: linear-gradient(var(--landing-muted), var(--landing-muted))
+    center / 1px 100% no-repeat;
+}
+
+.widthMark span,
+.heightMark span {
+  padding-inline: 3px;
+  background: var(--landing-paper);
+  color: var(--landing-ink);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.pattern::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px dashed var(--landing-accent);
+}

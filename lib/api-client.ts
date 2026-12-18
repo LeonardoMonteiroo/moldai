@@ -20,12 +20,18 @@ import type { SharedErrorCode } from "./api/errors";
 import type { PreparedAttachment } from "./editor/attachment";
 import type { PaidPlanId } from "./billing/plans";
 import type { ExportPreset } from "./export/preset";
-import type { EngineId } from "./draft/engine/capability";
+import type {
+  Briefing,
+  ProductionCommand,
+  ProductionDraft,
+} from "./production/model";
+import type { ProductionWorkspace } from "./production/project";
 
 export type GenerateResult =
   | {
       status: "ok" | "conflict" | "error" | "declined" | "clarify" | "answered";
       state: EditorState;
+      cad?: NonNullable<import("./types").PatternState["cad"]>;
     }
   | { status: "insufficient_credits"; required: number; balance: number };
 
@@ -69,6 +75,7 @@ export interface PatternListItem {
   garmentType: GarmentType | null;
   updatedAt: string;
   thumbnailSvg: string;
+  hasPieces?: boolean;
 }
 
 // #16: wire mirror of lib/db/patternVersion.ts's PatternVersionRecord --
@@ -87,7 +94,6 @@ export interface PatternVersionEntry {
   baseSize: string;
   sizeTable: Record<string, Measurements>;
   sizeChartName: string | null;
-  engine: string | null;
   reason: PatternVersionReason;
   cost: number;
   createdAt: string;
@@ -243,6 +249,42 @@ export function fetchPattern(patternId: string): Promise<EditorState> {
   return getJson<EditorState>(`/api/patterns/${patternId}`);
 }
 
+export function fetchProduction(patternId: string) {
+  return getJson<ProductionWorkspace>(`/api/patterns/${patternId}/production`);
+}
+
+export function saveProduction(patternId: string, command: ProductionCommand) {
+  return postJson<ProductionWorkspace>(
+    `/api/patterns/${patternId}/production`,
+    command,
+  );
+}
+
+export function analyzeProductionReference(
+  patternId: string,
+  image: PreparedAttachment,
+) {
+  return postJson<{ value: Briefing; balance: number }>(
+    `/api/patterns/${patternId}/production/assist`,
+    { action: "briefing", image },
+  );
+}
+
+export function generateProductionFlats(
+  patternId: string,
+  briefing: Briefing | null,
+  notes: string,
+) {
+  return postJson<{
+    value: NonNullable<ProductionDraft["flats"]>;
+    balance?: number;
+  }>(`/api/patterns/${patternId}/production/assist`, {
+    action: "flats",
+    briefing,
+    notes,
+  });
+}
+
 export async function renamePattern(
   patternId: string,
   name: string,
@@ -298,14 +340,6 @@ export interface GenerateOptions {
   /** Client-computed metadata from a DXF import reconstruction (#238). */
   importContext?: string;
   /**
-   * #269 Fase 5: the new-pattern form's own engine choice, honored only on
-   * this pattern's first-ever draft (the route silently ignores it once
-   * `Pattern.engine` is already frozen) -- an `EngineId`, not a plain
-   * `string`, since the form itself is the only caller and always sends a
-   * value from its own fixed engine Select.
-   */
-  engine?: EngineId;
-  /**
    * #265: the editor's own `selectedPieceId` at send time, forwarded as-is --
    * this is a UX affordance, not the trust boundary. The route re-resolves
    * it against the pattern's own `pieces`, by id, and drops it silently if
@@ -314,6 +348,7 @@ export interface GenerateOptions {
    * is the common case, not an error.
    */
   selectedPieceId?: string | null;
+  cadRevision?: number;
 }
 
 export function generate(
@@ -345,11 +380,11 @@ export function generate(
       formSpec: opts?.formSpec,
       sizeChartId: opts?.sizeChartId,
       importContext: opts?.importContext,
-      engine: opts?.engine,
       // null (nothing selected) and undefined both drop the key --
       // JSON.stringify strips undefined, and the route treats an absent or
       // non-string value identically (see GenerateBodySchema's own comment).
       selectedPieceId: opts?.selectedPieceId ?? undefined,
+      cadRevision: opts?.cadRevision,
     },
     PAYWALL,
   );

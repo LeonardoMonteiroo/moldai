@@ -10,6 +10,7 @@ export type Bucket =
   | "resend_email"
   | "resend_attempt"
   | "create"
+  | "assistant"
   | "password_reset_request"
   | "password_reset_request_email"
   | "password_reset_confirm"
@@ -45,6 +46,7 @@ export const LIMITS: Record<Bucket, Policy> = {
   // /api/size-charts, whose only cost before this was Postgres row growth
   // and (for a sloper-backed pattern) a real draftGarment call per request.
   create: { limit: 60, windowSec: 3600 },
+  assistant: { limit: 30, windowSec: 3600 },
   // #24: request has no credential gate (unlike resend, which requires the
   // password), so the email-keyed bucket alone caps how many reset mails one
   // address can be sent -- matching resend_email's role and limit.

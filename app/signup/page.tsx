@@ -14,11 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function SignupPage() {
   return (
-    <div className="bg-paper flex h-full justify-center overflow-y-auto px-4 py-8">
+    <div className="studio-entry">
       {/* 420px, not the 380px every other auth card uses (Autenticacao.dc.html's
           cardWidth) -- signup carries 4 fields to login's 2 and reads cramped
           at the narrower width. */}
-      <div className="bg-surface border-border rounded-card shadow-card my-auto w-full max-w-[420px] border p-7">
+      <div className="my-auto w-full max-w-[420px] px-6 py-10 sm:px-9">
         <Wordmark />
         {/* The heading itself lives in SignupCard, not here -- it has to
             switch to the success heading once the account is created, and a

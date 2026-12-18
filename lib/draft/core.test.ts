@@ -27,7 +27,7 @@ import {
   type InternalCm,
   type Pt,
 } from "./core";
-import { getEngine } from "./engine/registry";
+import { moldaiEngine } from "./engine/moldai";
 import { walkSeamPairs, SeamEdgeRef, SeamMeasurement } from "./seams";
 import { DECORATION_CASES } from "./fixtures";
 import { SIZE_TABLE } from "@/lib/measurements";
@@ -728,7 +728,7 @@ describe("insertVertexAt (#251)", () => {
       ([label]) => label === "blouse straight sleeveless",
     )!;
     const baseRow = SIZE_TABLE.M;
-    const { drafted, seamPairs } = getEngine("moldai").draft(spec, baseRow, t);
+    const { drafted, seamPairs } = moldaiEngine.draft(spec, baseRow, t);
     expect(seamPairs.length).toBeGreaterThan(0);
 
     const front = drafted.find((p) => p.id === "body-front");

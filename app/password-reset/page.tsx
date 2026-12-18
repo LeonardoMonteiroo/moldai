@@ -40,8 +40,8 @@ export default async function PasswordResetPage({
   const token = (await searchParams).token ?? "";
 
   return (
-    <div className="bg-paper flex h-full justify-center overflow-y-auto px-4 py-8">
-      <div className="bg-surface border-border rounded-card shadow-card my-auto w-full max-w-[380px] border p-7">
+    <div className="studio-entry">
+      <div className="my-auto w-full max-w-[380px] px-6 py-10 sm:px-9">
         <Wordmark />
         <PasswordResetCard token={token} />
       </div>

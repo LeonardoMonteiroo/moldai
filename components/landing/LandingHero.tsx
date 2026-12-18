@@ -3,42 +3,19 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { ArrowUpRight, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { PLAN_CREDITS } from "@/lib/billing/plans";
-import { EXPORT_FORMATS } from "@/lib/export/formats";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Reveal } from "./reveal";
 import { trackClientEvent } from "@/lib/analytics/client";
+import styles from "./cad-landing.module.css";
 
-// The hero drops the earlier disabled "Ver um molde real" secondary CTA
-// entirely rather than keeping a permanently-disabled control -- a single
-// real CTA plus the no-card note underneath it, per A4 ("never place
-// competing CTAs above the fold").
-//
-// The hero image is a cartooned SVG of the editor, drawn from real captures
-// of it (see public/landing/*.svg). It is deliberately NOT a screenshot: the
-// design gives this image a 531x341 box, and a 1400px screenshot downscaled
-// into that lands the app's 12px UI text under 5px, which reads as a grey
-// smudge rather than as a product. An illustration can be drawn at the size
-// it will be seen, so the bubbles, the piece labels and the credit chip stay
-// legible.
-//
-// It still has to be TRUE: every panel, label and number in it exists in the
-// product, and none of it claims a capability the app does not have. That is
-// the line B8 draws -- a stylised drawing of the real thing is fine, an
-// invented feature is not.
-//
-// landing-page-design B5: the h1 takes the left-to-right text gradient
-// (light theme #000000 -> #666666, since the app is light-only), and both
-// heading and subheading are capped at 680px so their lines break where the
-// thought breaks. The break itself is left to `text-balance` rather than a
-// hardcoded <br>: a fixed break point is only meaningful at one viewport
-// width, and this is the one genuinely responsive surface in the repo.
-//
-// A2 #4 requires a proof signal above the fold. This product has no
-// customers yet, so there is no testimonial or logo strip to show -- and
-// inventing one would be a fabricated record, not a design choice. The
-// proof is therefore three verifiable facts about the product, each read
-// from the same constants the app bills and exports by.
 export function LandingHero() {
   useEffect(() => {
     trackClientEvent("landing_viewed");
@@ -46,59 +23,97 @@ export function LandingHero() {
   const t = useTranslations("Landing");
 
   return (
-    <section className="border-border bg-paper border-b">
-      <div className="mx-auto flex max-w-[1160px] flex-col items-center gap-12 px-4 pt-24 pb-24 sm:px-6 lg:flex-row lg:items-center">
-        <Reveal className="flex min-w-0 flex-1 flex-col gap-6">
-          <span className="text-olive tracking-eyebrow text-sm font-semibold uppercase">
+    <section className={styles.hero}>
+      <div className="mx-auto grid max-w-[1280px] min-w-0 gap-8 px-4 pt-12 pb-12 sm:px-8 lg:gap-12 lg:pt-20 lg:pb-16">
+        <Reveal className="mx-auto flex max-w-[780px] min-w-0 flex-col items-center gap-4 text-center lg:gap-6">
+          <p
+            className={`${styles.heroAccent} tracking-eyebrow text-xs font-semibold uppercase`}
+          >
             {t("hero.eyebrow")}
-          </span>
-
-          <h1 className="marketing-hero-title max-w-[680px] text-4xl font-semibold text-balance sm:text-5xl lg:text-6xl">
+          </p>
+          <h1
+            className={`${styles.heroTitle} max-w-[16ch] text-5xl leading-none font-semibold tracking-tight text-balance sm:text-7xl`}
+          >
             {t("hero.title")}
           </h1>
-
-          <p className="text-muted-2 max-w-[680px] text-lg text-pretty">
+          <p
+            className={`${styles.heroMuted} max-w-[53ch] text-base text-pretty sm:text-lg`}
+          >
             {t("hero.body")}
           </p>
-
-          <div className="flex flex-col items-start gap-2">
-            <Button asChild size="marketing">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Button asChild size="marketing" className={styles.heroButton}>
               <Link
                 href="/signup"
                 onClick={() =>
                   trackClientEvent("landing_cta_clicked", { placement: "hero" })
                 }
               >
-                {t("hero.primaryCta", { credits: PLAN_CREDITS.free })}
+                {t("hero.primaryCta")} <ArrowUpRight aria-hidden />
               </Link>
             </Button>
-            <span className="text-muted text-sm">{t("hero.noCardNote")}</span>
+            <span className={`${styles.heroMuted} text-sm`}>
+              {t("hero.noCardNote")}
+            </span>
           </div>
-
-          {/* A2 #4 proof signal. "·" is this repo's deliberate UI separator. */}
-          <ul className="text-muted-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-            <li>{t("hero.proof.credits", { credits: PLAN_CREDITS.free })}</li>
-            <li aria-hidden>·</li>
-            <li>
-              {t("hero.proof.formats", { formats: EXPORT_FORMATS.length })}
-            </li>
-            <li aria-hidden>·</li>
-            <li>{t("hero.proof.seams")}</li>
-          </ul>
         </Reveal>
-
-        <Reveal
-          delayMs={120}
-          className="border-border w-full min-w-0 flex-1 overflow-hidden rounded-2xl border shadow-lg"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element -- a fixed
-              local asset; no repo precedent for next/image and none of its
-              optimization pipeline applies to a single static asset. */}
-          <img
-            src="/landing/hero-editor.svg"
-            alt={t("hero.imageAlt")}
-            className="h-full w-full object-cover object-top"
-          />
+        <Reveal className="mx-auto w-full max-w-[950px] min-w-0" delayMs={80}>
+          <figure
+            className={`${styles.productFrame} min-w-0 overflow-hidden rounded-xl border`}
+          >
+            <figcaption className="flex min-h-12 items-center justify-between gap-2 px-3 py-2 sm:px-4">
+              <span className="min-w-0 flex-1 text-sm font-semibold">
+                {t("hero.caption")}
+              </span>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <button
+                    type="button"
+                    className={`${styles.expandButton} flex min-h-11 shrink-0 items-center gap-2 rounded-md px-3 text-sm font-semibold`}
+                  >
+                    <Maximize2 aria-hidden size={15} />
+                    {t("hero.expand")}
+                  </button>
+                </DialogTrigger>
+                <DialogContent className="font-marketing max-h-[90dvh] sm:max-w-[min(94vw,1240px)]">
+                  <DialogTitle className="pr-8 text-xl font-semibold">
+                    {t("hero.caption")}
+                  </DialogTitle>
+                  <DialogDescription>{t("hero.zoomHint")}</DialogDescription>
+                  <div
+                    className="max-h-[67dvh] min-w-0 overflow-auto overscroll-contain"
+                    // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the scrollable image must be reachable by keyboard
+                    tabIndex={0}
+                    role="region"
+                    aria-label={t("hero.caption")}
+                  >
+                    <div className={`${styles.capture} min-w-[850px]`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- reuse the original capture at full size */}
+                      <img
+                        src="/landing/hero-cad.png"
+                        width={1440}
+                        height={940}
+                        alt={t("hero.imageAlt")}
+                      />
+                    </div>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </figcaption>
+            <div className={styles.capture}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- bundled screenshot rendered at its original aspect ratio */}
+              <img
+                src="/landing/hero-cad.png"
+                width={1440}
+                height={940}
+                alt={t("hero.imageAlt")}
+                fetchPriority="high"
+              />
+            </div>
+          </figure>
+          <p className={`${styles.heroMuted} pt-3 text-center text-sm`}>
+            {t("hero.formats")}
+          </p>
         </Reveal>
       </div>
     </section>

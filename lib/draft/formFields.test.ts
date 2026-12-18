@@ -78,9 +78,6 @@ describe("STYLE_FIELDS_BY_TYPE", () => {
   // field, the same discipline MOLDAI_CAPABILITY.styleFieldsByType (the
   // engine's own declared ground truth) was built from -- so the two must
   // never disagree on what a moldai-supported type's form may offer.
-  // hoodie/coat/shirt are excluded: they are freesewing-only, so
-  // MOLDAI_CAPABILITY declares them unsupported (an empty entry) for a
-  // different, unrelated reason than "no field applies".
   it("agrees with MOLDAI_CAPABILITY.styleFieldsByType for every moldai-supported type", () => {
     for (const type of MOLDAI_CAPABILITY.types) {
       const declared = MOLDAI_CAPABILITY.styleFieldsByType[

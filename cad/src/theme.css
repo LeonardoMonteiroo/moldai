@@ -1,0 +1,261 @@
+/*
+ * Colour themes. EVERY interface colour (brand, text, backgrounds, borders, highlight surfaces, hover,
+ * tinted shadows, dialog backdrop) is read from the --mc-* variables defined here, and nowhere else.
+ * theme-colors.test.ts fails if a stylesheet or component writes one of these colours directly.
+ *
+ * "original" is the look of the site being recreated: it MUST NOT change, the visual check uses it.
+ * "petroleo" is the published look (teal with a coral accent). It sets the same variables
+ * (theme-variables.test.ts checks that both themes define exactly the same names).
+ * Which theme is on comes from environment.theme: main.ts puts it in data-mc-theme on <html>.
+ * To add a theme, see "Colour themes" in README.md.
+ *
+ * Not themed on purpose (data or state, not decoration): the colours of the grading sizes, the 15
+ * identification colours of the fabrics, the editor's blue selection and the error reds.
+ */
+
+/* ---- original (also the fallback when data-mc-theme is missing) ---- */
+:root {
+  --mc-surface: #ffffff;
+  --mc-surface-alt: #eeedf1;
+  --mc-surface-ghost: #f6f6f8;
+  --mc-surface-soft: #f4f3f6;
+  --mc-surface-tint: #faf7ff;
+  --mc-surface-tint-selected: #f6f2ff;
+  --mc-surface-hover: #faf9fa;
+  --mc-accent-surface: #ece1ff;
+  --mc-text: #322941;
+  --mc-text-secondary: #716880;
+  --mc-text-disabled: #a5a1af;
+  --mc-text-dim-icon: #71698161;
+  --mc-border: #d5d1db;
+  --mc-border-soft: #e4e1e9;
+  --mc-border-strong: #b0aabb;
+  --mc-brand: #7d5abe;
+  --mc-brand-hover: #6642a8;
+  --mc-brand-hover-soft: #6c4aad;
+  --mc-brand-deep: #5e3f9c;
+  --mc-brand-light: #a58fd6;
+  --mc-brand-soft: #b9a5e0;
+  --mc-brand-faint: #b9a2ec;
+  --mc-brand-faint-alt: #b9a3e6;
+  --mc-on-brand: #ffffff;
+  --mc-neutral-fill: #736b841f;
+  --mc-backdrop: #32294166;
+  --mc-badge: #ff5722;
+  --mc-text-black: #000000;
+  /* Space-separated channels, so a tint with any opacity is `rgb(var(--mc-brand-rgb) / 0.15)`. */
+  --mc-accent-hover: #e0d1fb;
+  --mc-thumb-stroke: #a58bd8;
+  --mc-thumb-selected-fill: #cbb8ee;
+  --mc-thumb-selected-stroke: #8e6fcc;
+  --mc-thumb-allowance: #c9bbe6;
+  --mc-brand-hover-strong: #6e4db0;
+  --mc-brand-gradient-end: #6a49ac;
+  --mc-tooltip-bg: #4f4660;
+  --mc-art-dark: #2d2440;
+  --mc-text-muted: #938e9f;
+  --mc-line-muted: #a8a1b3;
+  --mc-line-faint: #b9b2c4;
+  --mc-border-input: #d9d5e0;
+  --mc-divider: #e2dfe6;
+  --mc-grid-minor: #eceaf0;
+  --mc-grid-faint: #f6f5f8;
+  --mc-stripe: #f2f1f5;
+  --mc-surface-faint: #fbfbfd;
+  --mc-brand-rgb: 125 90 190;
+  --mc-ink-rgb: 50 41 65;
+  --mc-menu-shadow: 0 3px 20px rgb(var(--mc-ink-rgb) / 0.1);
+  /* The editor's own "Modo escuro" palette (user menu inside the editor). */
+  --mc-ed-dark-bg: #17151b;
+  --mc-ed-dark-surface: #2a2631;
+  --mc-ed-dark-border: #3d3746;
+  --mc-ed-dark-ink: #e9e6ee;
+  --mc-ed-dark-ink-soft: #a59fb0;
+  --mc-ed-dark-active: #3a2f55;
+  --mc-ed-dark-deep: #211e27;
+  --mc-ed-dark-deep-rgb: 33 30 39;
+  --mc-ed-dark-grid-minor: #26222d;
+  --mc-ed-dark-grid-major: #2e2936;
+  --mc-ed-dark-line: #d9d4e2;
+  --mc-ed-dark-label: #c9b6f0;
+  --mc-ed-dark-grain: #b9a3e8;
+  --mc-ed-dark-bar: #231d2b;
+  --mc-ed-dark-bar-line: #3a3244;
+  --mc-ed-dark-bar-disabled: #5a5266;
+}
+
+body.mc-dark {
+  --mc-surface: #2a2335;
+  --mc-surface-alt: #1d1826;
+  --mc-surface-ghost: #251f2f;
+  --mc-accent-surface: #3b2f55;
+  --mc-text: #ece9f2;
+  --mc-text-secondary: #b9b2c6;
+  --mc-text-disabled: #7d768a;
+  --mc-border: #463d55;
+  --mc-neutral-fill: #ffffff14;
+  --mc-text-black: #ece9f2;
+}
+
+/* ---- petroleo: teal with a coral accent ---- */
+html[data-mc-theme='petroleo'] {
+  --mc-surface: #ffffff;
+  --mc-surface-alt: #ecf1f1;
+  --mc-surface-ghost: #f5f8f8;
+  --mc-surface-soft: #f1f5f5;
+  --mc-surface-tint: #f3fafa;
+  --mc-surface-tint-selected: #ebf7f7;
+  --mc-surface-hover: #f7fafa;
+  --mc-accent-surface: #ddf1f1;
+  --mc-text: #1f2d30;
+  --mc-text-secondary: #5e6f72;
+  --mc-text-disabled: #9aa6a8;
+  --mc-text-dim-icon: #5e6f7261;
+  --mc-border: #cfd9da;
+  --mc-border-soft: #e1e8e9;
+  --mc-border-strong: #aebdbe;
+  --mc-brand: #0f6e73;
+  --mc-brand-hover: #0b5559;
+  --mc-brand-hover-soft: #0d6165;
+  --mc-brand-deep: #0a4b4f;
+  --mc-brand-light: #5fa6a9;
+  --mc-brand-soft: #9cc9cb;
+  --mc-brand-faint: #8dc3c5;
+  --mc-brand-faint-alt: #8ec1c3;
+  --mc-on-brand: #ffffff;
+  --mc-neutral-fill: #5e6f721f;
+  --mc-backdrop: #1f2d3066;
+  --mc-badge: #e8684a;
+  --mc-text-black: #000000;
+  --mc-accent-hover: #cde8e8;
+  --mc-thumb-stroke: #5ba3a6;
+  --mc-thumb-selected-fill: #a9d3d5;
+  --mc-thumb-selected-stroke: #3f9195;
+  --mc-thumb-allowance: #b3d2d4;
+  --mc-brand-hover-strong: #0c5a5e;
+  --mc-brand-gradient-end: #0d6368;
+  --mc-tooltip-bg: #3a4b4e;
+  --mc-art-dark: #19292b;
+  --mc-text-muted: #8a9a9c;
+  --mc-line-muted: #a6b4b6;
+  --mc-line-faint: #b7c3c5;
+  --mc-border-input: #d6e0e1;
+  --mc-divider: #e0e7e8;
+  --mc-grid-minor: #e8eeee;
+  --mc-grid-faint: #f4f7f7;
+  --mc-stripe: #f0f4f4;
+  --mc-surface-faint: #fafcfc;
+  --mc-brand-rgb: 15 110 115;
+  --mc-ink-rgb: 31 45 48;
+  --mc-menu-shadow: 0 3px 20px rgb(var(--mc-ink-rgb) / 0.1);
+  --mc-ed-dark-bg: #0f1719;
+  --mc-ed-dark-surface: #1e2a2c;
+  --mc-ed-dark-border: #34484b;
+  --mc-ed-dark-ink: #e6eeef;
+  --mc-ed-dark-ink-soft: #9db0b2;
+  --mc-ed-dark-active: #1d4a4d;
+  --mc-ed-dark-deep: #152022;
+  --mc-ed-dark-deep-rgb: 21 32 34;
+  --mc-ed-dark-grid-minor: #1a2527;
+  --mc-ed-dark-grid-major: #223033;
+  --mc-ed-dark-line: #d3e0e1;
+  --mc-ed-dark-label: #9ed6d8;
+  --mc-ed-dark-grain: #86cbcd;
+  --mc-ed-dark-bar: #1b2527;
+  --mc-ed-dark-bar-line: #34484b;
+  --mc-ed-dark-bar-disabled: #4e6164;
+}
+
+html[data-mc-theme='petroleo'] body.mc-dark {
+  --mc-surface: #1e2a2c;
+  --mc-surface-alt: #152022;
+  --mc-surface-ghost: #1a2527;
+  --mc-accent-surface: #1d4a4d;
+  --mc-text: #e6eeef;
+  --mc-text-secondary: #a9babc;
+  --mc-text-disabled: #6f8285;
+  --mc-border: #34484b;
+  --mc-neutral-fill: #ffffff14;
+  --mc-text-black: #e6eeef;
+}
+
+/* MoldAI application theme. The base palette is bundled with the CAD frame. */
+html[data-mc-theme='moldai'] {
+  --mc-surface: var(--mold-surface);
+  --mc-surface-alt: var(--mold-paper);
+  --mc-surface-ghost: var(--mold-paper);
+  --mc-surface-soft: var(--mold-raised);
+  --mc-surface-tint: var(--mold-surface);
+  --mc-surface-tint-selected: var(--mold-accent-wash);
+  --mc-surface-hover: var(--mold-paper);
+  --mc-accent-surface: var(--mold-accent-wash);
+  --mc-text: var(--mold-ink);
+  --mc-text-secondary: var(--mold-muted);
+  --mc-text-disabled: #8d8175;
+  --mc-text-dim-icon: rgb(var(--mold-ink-rgb) / 0.5);
+  --mc-border: var(--mold-rule);
+  --mc-border-soft: var(--mold-rule-soft);
+  --mc-border-strong: var(--mold-rule-strong);
+  --mc-brand: var(--mold-accent);
+  --mc-brand-hover: var(--mold-accent-hover);
+  --mc-brand-hover-soft: var(--mold-accent-hover);
+  --mc-brand-deep: var(--mold-accent-hover);
+  --mc-brand-light: #b66b55;
+  --mc-brand-soft: var(--mold-accent-border);
+  --mc-brand-faint: var(--mold-accent-border);
+  --mc-brand-faint-alt: var(--mold-accent-border);
+  --mc-on-brand: var(--mold-on-accent);
+  --mc-neutral-fill: rgb(var(--mold-ink-rgb) / 0.12);
+  --mc-backdrop: rgb(var(--mold-ink-rgb) / 0.4);
+  --mc-badge: var(--mold-accent);
+  --mc-text-black: var(--mold-ink);
+  --mc-accent-hover: #ebd2c5;
+  --mc-thumb-stroke: #a55a44;
+  --mc-thumb-selected-fill: #eacabe;
+  --mc-thumb-selected-stroke: var(--mold-accent);
+  --mc-thumb-allowance: #d9a997;
+  --mc-brand-hover-strong: var(--mold-accent-hover);
+  --mc-brand-gradient-end: var(--mold-accent-hover);
+  --mc-tooltip-bg: var(--mold-ink);
+  --mc-art-dark: var(--mold-ink);
+  --mc-text-muted: #786c60;
+  --mc-line-muted: #ada092;
+  --mc-line-faint: #c3b7a9;
+  --mc-border-input: var(--mold-rule);
+  --mc-divider: var(--mold-rule-soft);
+  --mc-grid-minor: var(--mold-rule-soft);
+  --mc-grid-faint: #f1e9df;
+  --mc-stripe: var(--mold-paper);
+  --mc-surface-faint: var(--mold-surface);
+  --mc-brand-rgb: var(--mold-accent-rgb);
+  --mc-ink-rgb: var(--mold-ink-rgb);
+  --mc-ed-dark-bg: #201e1b;
+  --mc-ed-dark-surface: #302a25;
+  --mc-ed-dark-border: #55483e;
+  --mc-ed-dark-ink: #f8f4eb;
+  --mc-ed-dark-ink-soft: #cabdad;
+  --mc-ed-dark-active: #56372d;
+  --mc-ed-dark-deep: #27231f;
+  --mc-ed-dark-deep-rgb: 39 35 31;
+  --mc-ed-dark-grid-minor: #312922;
+  --mc-ed-dark-grid-major: #3b312a;
+  --mc-ed-dark-line: #e3d7ca;
+  --mc-ed-dark-label: #eabaac;
+  --mc-ed-dark-grain: #e6aa97;
+  --mc-ed-dark-bar: #2b2520;
+  --mc-ed-dark-bar-line: #55483e;
+  --mc-ed-dark-bar-disabled: #88776a;
+}
+
+html[data-mc-theme='moldai'] body.mc-dark {
+  --mc-surface: var(--mc-ed-dark-surface);
+  --mc-surface-alt: var(--mc-ed-dark-deep);
+  --mc-surface-ghost: var(--mc-ed-dark-grid-minor);
+  --mc-accent-surface: var(--mc-ed-dark-active);
+  --mc-text: var(--mc-ed-dark-ink);
+  --mc-text-secondary: var(--mc-ed-dark-ink-soft);
+  --mc-text-disabled: var(--mc-ed-dark-bar-disabled);
+  --mc-border: var(--mc-ed-dark-border);
+  --mc-neutral-fill: #ffffff14;
+  --mc-text-black: var(--mc-ed-dark-ink);
+}

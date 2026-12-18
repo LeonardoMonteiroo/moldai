@@ -1,22 +1,12 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Archivo, Geist } from "next/font/google";
+import { Archivo, Geist } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { siteUrl } from "@/lib/seo/site";
+import { GlobalAssistant } from "@/components/assistant/GlobalAssistant";
 import "./globals.css";
 
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
-  subsets: ["latin"],
-  weight: ["600", "700"],
-});
-
-// The public marketing surface (/ and /planos) runs its own type system --
-// Geist alone, on Tailwind's default scale -- while the authenticated app
-// keeps Bricolage + Archivo on the named --text-tick..--text-hero scale.
-// The two are deliberately separate systems with an explicit boundary
-// (the `font-marketing` utility opts in); see CLAUDE.md. Weights stop
-// at 700: the marketing system never uses a 900/black weight.
+// Geist for interface copy and Archivo for display headings, across the app.
 const geist = Geist({
   variable: "--font-geist",
   subsets: ["latin"],
@@ -55,7 +45,7 @@ export const metadata: Metadata = {
     default: "MoldAI - Editor de molde",
   },
   description:
-    "MoldAI gera moldes de vestuário a partir de linguagem natural, foto, croqui ou tabela de medidas.",
+    "Editor CAD de moldes de vestuário com importação DXF, graduação, exportação em escala real e assistente de IA.",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -63,11 +53,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
-      className={`${bricolage.variable} ${archivo.variable} ${geist.variable} h-full antialiased`}
+      className={`${archivo.variable} ${geist.variable} h-full antialiased`}
     >
       <body className="bg-paper text-ink flex h-screen flex-col overflow-hidden font-sans">
         <NextIntlClientProvider messages={messages}>
           {children}
+          <GlobalAssistant />
         </NextIntlClientProvider>
       </body>
     </html>

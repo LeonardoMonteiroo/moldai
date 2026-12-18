@@ -13,8 +13,6 @@ import { seamCheck } from "@/lib/draft/garment";
 import type { SeamMeasurement } from "@/lib/draft/garment";
 import { SEAM_TOLERANCE_CM } from "@/lib/draft/seams";
 import { draftGarment, measureSeamGraph } from "@/lib/draft/engine/facade";
-import { engineFor } from "@/lib/draft/engine/capability";
-import type { EngineId } from "@/lib/draft/engine/capability";
 import { buildSizeTable } from "@/lib/sizeCharts/compute";
 import { buildSystemSizeChart } from "@/lib/sizeCharts/seed";
 import type { Translate } from "@/lib/i18n/translate";
@@ -99,7 +97,6 @@ interface GradedDivergence {
 // one representative pair of lengths to render, and every size (not just
 // the worst one) that missed tolerance for that key.
 function measureGradedDivergences(
-  engine: EngineId,
   spec: GarmentSpec,
   sizeTable: Record<string, Measurements>,
   baseSize: string,
@@ -108,7 +105,7 @@ function measureGradedDivergences(
   const out = new Map<string, GradedDivergence>();
   for (const [size, measurements] of Object.entries(sizeTable)) {
     if (size === baseSize) continue;
-    const graph = measureSeamGraph(engine, spec, measurements, t);
+    const graph = measureSeamGraph(spec, measurements, t);
     for (const m of seamCheck(graph)) {
       const existing = out.get(m.key);
       if (!existing) {
@@ -298,18 +295,9 @@ export function seedPatternState(t: Translate): PatternState {
 // retroactively changes an in-progress pattern (same precedent as the i18n
 // locale-snapshot limitation).
 //
-// #267: `engine` is frozen in this SAME assignment, alongside sizeTable/
-// sizeChartName -- one function, one moment, so "the engine is frozen
-// alongside the size snapshot" is structurally true rather than a
-// convention two separate call sites could drift apart on. A required
-// parameter (not an optional one defaulting to DEFAULT_ENGINE_ID inside
-// this function) so a future caller can't forget to pass the pattern's
-// actual choice -- the same "compiler forces every caller" reasoning the
-// facade's EngineId parameter already uses.
 export function seedPatternSizeSnapshot(
   state: PatternState,
   sizeChart: SizeChartData,
-  engine: EngineId,
 ): void {
   const sizeTable = buildSizeTable(sizeChart);
   const baseSize = sizeChart.sizes[sizeChart.baseSizeIndex];
@@ -319,7 +307,6 @@ export function seedPatternSizeSnapshot(
     baseSize,
     sizeTable,
     sizeChartName: sizeChart.name,
-    engine,
     sizesApplied: [],
     sizesPending: sizeChart.sizes,
   };
@@ -416,10 +403,6 @@ export function applyGarmentSpec(
   t: Translate,
 ): void {
   const baseRow = state.pattern.sizeTable[state.pattern.baseSize];
-  // #267: reads the pattern's own FROZEN engine -- never a fresh default --
-  // so the one route-reachable draft path can never disagree with the
-  // choice seedPatternSizeSnapshot already made for this pattern.
-  const engine = engineFor(state.pattern.engine);
   const {
     pieces,
     viewBox,
@@ -427,7 +410,7 @@ export function applyGarmentSpec(
     armholeLenCm,
     sleeveArmholeCm,
     seamGraph,
-  } = draftGarment(engine, spec, baseRow, t);
+  } = draftGarment(spec, baseRow, t);
   state.pattern = {
     ...state.pattern,
     pieces,
@@ -438,7 +421,6 @@ export function applyGarmentSpec(
   // #241: every OTHER size this pattern's own frozen sizeTable already
   // carries -- not just the base row seamGraph above measured.
   const gradedDivergences = measureGradedDivergences(
-    engine,
     spec,
     state.pattern.sizeTable,
     state.pattern.baseSize,

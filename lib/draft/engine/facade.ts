@@ -11,25 +11,9 @@ import {
 } from "../core";
 import { walkSeamPairs, SeamMeasurement } from "../seams";
 import type { GradedOverlay } from "../garment";
-import { getEngine } from "./registry";
-import type { EngineId } from "./capability";
-
-// #267: the five declared entry points every consumer must go through --
-// EngineId is a REQUIRED first parameter (not an optional trailing one
-// defaulting to "moldai"), so every existing call site had to become a
-// compile error until updated, the same "rename forces every caller to be
-// a compile error" reasoning lib/schemas/pattern.ts already uses for
-// money-shaped renames. No consumer may import garment.ts's five functions
-// directly any more (enforced by lib/draft/engine/conformance.test.ts's
-// source scan) -- this file is the one and only public surface.
-//
-// Every one of these is engine-agnostic post-processing over
-// DraftingEngine.draft(): walkSeamPairs (lib/draft/seams.ts) and autoLayout
-// (lib/draft/core.ts) are shared infrastructure, not moldai-specific, so
-// none of this logic lives in lib/draft/engine/moldai.ts.
+import { moldaiEngine } from "./moldai";
 
 export function draftPiecesCm(
-  engine: EngineId,
   spec: GarmentSpec,
   baseMeasurements: Measurements,
   t: Translate,
@@ -40,12 +24,8 @@ export function draftPiecesCm(
   // DraftingEngine.draft's own doc, lib/draft/engine/types.ts).
   referenceMeasurements?: Measurements,
 ): DraftedPiece[] {
-  return getEngine(engine).draft(
-    spec,
-    baseMeasurements,
-    t,
-    referenceMeasurements,
-  ).drafted;
+  return moldaiEngine.draft(spec, baseMeasurements, t, referenceMeasurements)
+    .drafted;
 }
 
 // The pair of seam lengths seamCheck compares, without the pieces or the
@@ -57,7 +37,6 @@ export function draftPiecesCm(
 // (Pattern.savedAgo, Wallet.planLabel) -- and deriving also gives the
 // lengths to conflicts persisted before this existed.
 export function measureSeams(
-  engine: EngineId,
   spec: GarmentSpec,
   baseMeasurements: Measurements,
   t: Translate,
@@ -75,9 +54,12 @@ export function measureSeams(
   sleeveArmholeCm?: number;
   garmentLengthCm?: number;
 } {
-  const { armholeLenCm, sleeveArmholeCm, garmentLengthCm } = getEngine(
-    engine,
-  ).draft(spec, baseMeasurements, t, referenceMeasurements);
+  const { armholeLenCm, sleeveArmholeCm, garmentLengthCm } = moldaiEngine.draft(
+    spec,
+    baseMeasurements,
+    t,
+    referenceMeasurements,
+  );
   return { armholeLenCm, sleeveArmholeCm, garmentLengthCm };
 }
 
@@ -89,14 +71,13 @@ export function measureSeams(
 // multi-entry conflict list, and the shape #138's assembly/sewing-order
 // feature consumes directly.
 export function measureSeamGraph(
-  engine: EngineId,
   spec: GarmentSpec,
   baseMeasurements: Measurements,
   t: Translate,
   // #249: same optional, additive contract as measureSeams's own param above.
   referenceMeasurements?: Measurements,
 ): SeamMeasurement[] {
-  const { drafted, seamPairs } = getEngine(engine).draft(
+  const { drafted, seamPairs } = moldaiEngine.draft(
     spec,
     baseMeasurements,
     t,
@@ -119,7 +100,6 @@ export function measureSeamGraph(
 // measurements row -- which is what makes pairing base/graded pieces BY
 // ARRAY INDEX safe.
 export function draftGradedOverlays(
-  engine: EngineId,
   spec: GarmentSpec,
   pieces: Piece[],
   baseMeasurements: Measurements,
@@ -128,7 +108,7 @@ export function draftGradedOverlays(
   t: Translate,
 ): GradedOverlay[] {
   if (sizes.length === 0) return [];
-  const baseDrafted = draftPiecesCm(engine, spec, baseMeasurements, t);
+  const baseDrafted = draftPiecesCm(spec, baseMeasurements, t);
   const overlays: GradedOverlay[] = [];
   for (const size of sizes) {
     const measurements = sizeTable[size];
@@ -138,13 +118,7 @@ export function draftGradedOverlays(
     // export path does (lib/export/model.ts's buildExportModel) -- without
     // it, the overlay would keep showing every graded size at one identical
     // hem, misleading the user before they even export.
-    const graded = draftPiecesCm(
-      engine,
-      spec,
-      measurements,
-      t,
-      baseMeasurements,
-    );
+    const graded = draftPiecesCm(spec, measurements, t, baseMeasurements);
     graded.forEach((dp, i) => {
       const base = baseDrafted[i];
       const placed = pieces[i];
@@ -168,7 +142,6 @@ export function draftGradedOverlays(
 }
 
 export function draftGarment(
-  engine: EngineId,
   spec: GarmentSpec,
   baseMeasurements: Measurements,
   t: Translate,
@@ -180,7 +153,7 @@ export function draftGarment(
     sleeveArmholeCm,
     garmentLengthCm,
     seamPairs,
-  } = getEngine(engine).draft(spec, baseMeasurements, t);
+  } = moldaiEngine.draft(spec, baseMeasurements, t);
   const { pieces, viewBox } = autoLayout(drafted, 8);
   return {
     pieces,

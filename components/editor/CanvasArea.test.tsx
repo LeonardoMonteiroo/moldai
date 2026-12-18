@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   renderWithIntl,
   screen,
@@ -102,6 +102,52 @@ function seedCanvas(overrides: Record<string, unknown>) {
     ...overrides,
   });
 }
+
+describe("Modeling workspace", () => {
+  it("switches tools with shortcuts and ignores text entry", async () => {
+    const user = userEvent.setup();
+    seedCanvas({ pattern: draftedPattern() });
+    renderWithIntl(
+      <>
+        <textarea aria-label="draft" />
+        <CanvasArea />
+      </>,
+    );
+    const measure = screen.getByRole("button", {
+      name: ptBR.FloatingToolbar.measureTool,
+    });
+    await user.keyboard("n");
+    expect(measure).toHaveAttribute("aria-pressed", "true");
+    await user.keyboard("v");
+    expect(measure).toHaveAttribute("aria-pressed", "false");
+    await user.type(screen.getByRole("textbox"), "nova medida");
+    expect(measure).toHaveAttribute("aria-pressed", "false");
+    expect(useEditorStore.getState().activeTab).toBe("pattern2d");
+  });
+  it("opens grading without charging and resizes properties by keyboard", async () => {
+    const user = userEvent.setup();
+    const pattern = draftedPattern();
+    seedCanvas({ pattern });
+    const original = useEditorStore.getState().graduateSizes;
+    const graduateSizes = vi.fn();
+    useEditorStore.setState({ graduateSizes });
+    renderWithIntl(<CanvasArea />);
+    await user.click(
+      screen.getByRole("button", { name: ptBR.ModelingTools.grade }),
+    );
+    expect(useEditorStore.getState().selectedPieceId).toBe(
+      pattern.pieces[0].id,
+    );
+    expect(graduateSizes).not.toHaveBeenCalled();
+    useEditorStore.setState({ graduateSizes: original });
+    const splitter = screen.getByRole("slider", {
+      name: ptBR.ModelingTools.resize,
+    });
+    splitter.focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(splitter).toHaveAttribute("aria-valuenow", "280");
+  });
+});
 
 describe("CanvasArea blank state", () => {
   it("shows the blank-pattern empty state and hides the toolbar", () => {
@@ -256,9 +302,7 @@ describe("CanvasArea measurements", () => {
     ).toBeVisible();
   });
 
-  // EDCH-09: shares FloatingToolbar's top-left stack (top-[54px] left-4) --
-  // the old bottom-5 left-5 corner now belongs to the status pill.
-  it("stacks with FloatingToolbar at top-[54px], not the status pill's corner", () => {
+  it("groups the clear action with modeling tools", () => {
     seedCanvas({
       pattern: draftedPattern(),
       measurements: [{ id: "m1", a: { x: 0, y: 0 }, b: { x: 4, y: 0 } }],
@@ -267,10 +311,9 @@ describe("CanvasArea measurements", () => {
     const button = screen.getByRole("button", {
       name: ptBR.CanvasArea.clearMeasurementsButton,
     });
-    const stack = button.closest('[class*="top-[54px]"]');
-    expect(stack).not.toBeNull();
-    expect(stack).toHaveClass("left-4");
-    expect(stack).not.toHaveClass("bottom-5");
+    expect(button.closest("aside")).toHaveAccessibleName(
+      ptBR.ModelingTools.tools,
+    );
   });
 
   it("clears every measurement through the store", async () => {

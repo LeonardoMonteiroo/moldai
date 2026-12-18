@@ -124,14 +124,13 @@ function bodice(
     (m.highBust ?? m.bust) / 8 + (opts.gender === "male" ? 10.5 : 9.5);
   const armholeDepth = armholeDepthBase + armholeDeepen; // deepened armhole, visible in the outline
   const shoulderSlope = m.shoulderSlope ?? (opts.gender === "male" ? 4.5 : 4.0);
-  // #132: neck opening half-width is a standard 1/6 of the neck
-  // circumference (a common block-drafting ratio) plus the same small male
-  // ease this proportion already carried. #269 promoted neckGirth to CORE
-  // (a FreeSewing design requires it outright), so the old bust/14
-  // fallback for an absent neckGirth is unreachable now -- every base row
-  // has one, guaranteed by assertResolvedMeasurements.
-  const neckHalf = m.neckGirth / 6 + (opts.gender === "male" ? 0.8 : 0);
   const shoulderHalf = m.shoulder;
+  const neckAllowance = opts.gender === "male" ? 0.8 : 0;
+  // Knit tops in this block pull over the head. Give the neck a wider half
+  // opening than the woven block while leaving a shoulder seam on both sides.
+  const neckHalf = opts.knit
+    ? Math.min(shoulderHalf - 2, m.neckGirth / 4 + neckAllowance)
+    : m.neckGirth / 6 + neckAllowance;
   const len = opts.lengthCm;
   const isDressHem = opts.dressHemHalfCm !== undefined;
   const fitted = !!style.darts && !opts.knit;
@@ -240,7 +239,8 @@ function bodice(
   // delta below is added identically on both panels so the shoulder seam
   // (front hpsL->shL vs back hpsL->shL) stays equal by construction,
   // unperturbed by this change.
-  const usesStandNeckline = style.collar === "band" || style.collar === "shirt";
+  const usesStandNeckline =
+    (style.collar === "band" && !opts.knit) || style.collar === "shirt";
   const neckDrop =
     (frontish ? frontNeckDrop : backNeckDrop) +
     (usesStandNeckline
@@ -300,7 +300,10 @@ function bodice(
   // unchanged) would go stale the moment a vertex is inserted between them.
   const anchors = new OutlineAnchors();
 
+  // A round neckline meets its mirrored half with a horizontal tangent.
+  const smoothKnitNeck = opts.knit && (!frontish || style.neckline === "round");
   const cf = anchors.set("cf", push([cx, neckDrop])); // neckline center
+  if (smoothKnitNeck) push([cx - neckHalf * 0.16, neckDrop]);
   push(neckCtrl(-1)); // left neckline ctrl
   const hpsL = anchors.set("hpsL", push([cx - neckHalf, shoulderNeckDropCm])); // left HPS
   spans.push([cf, hpsL]); // left neckline (curved)
@@ -338,6 +341,7 @@ function bodice(
     spans.push([uaR, shR]); // right armhole (curved)
     hpsR = anchors.set("hpsR", push([cx + neckHalf, shoulderNeckDropCm])); // right HPS (straight shR->hpsR)
     push(neckCtrl(1)); // right neckline ctrl
+    if (smoothKnitNeck) push([cx + neckHalf * 0.16, neckDrop]);
     spans.push([hpsR, pts.length]); // right neckline + closing (curved)
   }
 
@@ -421,9 +425,7 @@ function bodice(
   if (fitted) {
     const dartOffset = waistHalf * 0.5;
     const dartRiseCm = 12;
-    // Bust-apex point, in this panel's own coordinate frame. #269 promoted
-    // both to CORE (a FreeSewing design requires bustSpan outright), so
-    // every base row carries a real value -- either a real per-chart tape
+    // The chart supplies the bust apex measurements, either by tape
     // measurement, or the cited flat default (AD-001, .specs/STATE.md; see
     // design.md's Research table for both citations) a size chart seeds it
     // with. Clamped into the panel's own valid interior band so an extreme

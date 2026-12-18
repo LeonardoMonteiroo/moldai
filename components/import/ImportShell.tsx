@@ -53,7 +53,7 @@ export function ImportShell({ userEmail }: { userEmail: string }) {
       userEmail={userEmail}
     >
       <ScrollArea fill className="min-h-0 flex-1">
-        <div className="flex min-h-full flex-col gap-[18px] p-[22px]">
+        <div className="mx-auto flex min-h-full max-w-[1440px] flex-col gap-6 p-4 sm:p-8">
           <div className="flex flex-wrap items-center gap-[8px]">
             <Badge variant="soon">{t("betaBadge")}</Badge>
             <Badge variant="notice">{t("freeBadge")}</Badge>
@@ -74,7 +74,7 @@ export function ImportShell({ userEmail }: { userEmail: string }) {
               <div className="flex min-w-0 flex-col gap-[18px]">
                 <RulCompanionCard />
                 <PieceLabelPanel />
-                <div className="grid min-h-0 grid-cols-2 gap-[18px]">
+                <div className="grid min-h-0 gap-5 sm:grid-cols-2">
                   <LayerMappingPanel />
                   <VerificationPanel />
                 </div>

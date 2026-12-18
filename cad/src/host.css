@@ -1,0 +1,137 @@
+* {box-sizing:border-box}
+body {margin:0;font:13px var(--mc-font-body);color:var(--mc-text)}
+button,input,select,textarea {color:inherit;font:inherit}
+button {cursor:pointer;border:0;background:none;padding:0}
+button:disabled {cursor:default}
+button:focus-visible {outline:2px solid var(--mc-brand)}
+svg {vertical-align:middle}
+/* Moldecraft non-colour tokens: radii and type measured from the original's capture. Every colour variable
+   (--mc-brand, --mc-text, --mc-surface...) lives in theme.css, loaded before this file. */
+:root {
+  --mc-radius-small: 4px;
+  --mc-radius-button: var(--mold-control-radius, 4px);
+  --mc-radius-dialog: 8px;
+  --mc-radius-card: 8px;
+  --mc-font-body: system-ui, sans-serif;
+  --mc-font-brand: var(--mc-font-body);
+}
+.mc-dialog-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.mc-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--mc-backdrop);
+}
+
+.mc-dialog {
+  position: relative;
+  max-width: 100%;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  border-radius: var(--mc-radius-dialog);
+  background: var(--mc-surface);
+  color: var(--mc-text-black);
+}
+
+.mc-dialog-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--mc-text-secondary);
+}
+
+.mc-dialog-close:hover {
+  background: var(--mc-surface-alt);
+}
+.mc-line-field {
+  display: block;
+  margin-bottom: 41px;
+}
+
+.mc-line-field-label {
+  display: block;
+  padding: 0 5px;
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 15px;
+  color: var(--mc-text);
+}
+
+.mc-line-field-required {
+  margin-left: 2px;
+}
+
+.mc-line-field-box {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid hsl(258, 8%, 70%);
+}
+
+.mc-line-field-input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 19px;
+  padding: 0 5px 1px;
+  border: 0;
+  border-bottom: 1px solid hsl(258, 8%, 70%);
+  border-radius: 0;
+  background: transparent;
+  color: var(--mc-text);
+  font: 400 12px var(--mc-font-body);
+  outline: none;
+}
+
+.mc-line-field-box .mc-line-field-input {
+  border-bottom: 0;
+}
+
+.mc-line-field-input::placeholder {
+  color: hsl(258, 8%, 70%);
+}
+
+.mc-line-field-input:focus,
+.mc-line-field-box:focus-within {
+  border-bottom-color: var(--mc-text);
+}
+
+.mc-line-field-input[type='number'] {
+  appearance: textfield;
+}
+
+.mc-line-field-input[type='number']::-webkit-inner-spin-button,
+.mc-line-field-input[type='number']::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.mc-line-field-suffix {
+  padding: 0 5px 1px 0;
+  color: var(--mc-text);
+}
+
+.mc-line-field-invalid .mc-line-field-box {
+  border-bottom-color: #eb5757;
+}
+
+.mc-line-field-invalid .mc-line-field-label {
+  color: #eb5757;
+}

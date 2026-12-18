@@ -51,10 +51,9 @@ describe("PricingPage", () => {
       <PricingPage signedIn={false} currentPlan={null} />,
     );
 
-    // One nav, and it is the floating pill -- not a second, hand-rolled bar.
     const navs = container.querySelectorAll("nav[aria-label]");
     expect(navs).toHaveLength(1);
-    expect(navs[0]).toHaveClass("rounded-full", "w-max", "mt-6");
+    expect(navs[0]).toHaveClass("justify-between", "max-w-[1160px]", "mx-auto");
 
     expect(container.querySelector("main#main")).not.toBeNull();
     expect(

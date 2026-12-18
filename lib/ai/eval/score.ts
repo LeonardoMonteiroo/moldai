@@ -4,7 +4,6 @@ import type { Translate } from "@/lib/i18n/translate";
 import type { AiDecision, Decision } from "@/lib/ai/decision";
 import {
   checkEngineSupport,
-  type EngineId,
   type EngineCapability,
 } from "@/lib/draft/engine/capability";
 import { draftGarment } from "@/lib/draft/engine/facade";
@@ -26,7 +25,6 @@ import type { GenerationCase, EditingCase } from "./types";
  * Simulation-Success-Rate analogue (#252's own Context section).
  */
 export function draftSucceeds(
-  engine: EngineId,
   capability: EngineCapability,
   spec: GarmentSpec,
   baseMeasurements: Measurements,
@@ -37,12 +35,7 @@ export function draftSucceeds(
     return false;
   }
   try {
-    const { pieces, seamGraph } = draftGarment(
-      engine,
-      spec,
-      baseMeasurements,
-      t,
-    );
+    const { pieces, seamGraph } = draftGarment(spec, baseMeasurements, t);
     return pieces.length > 0 && seamCheck(seamGraph).length === 0;
   } catch {
     return false;

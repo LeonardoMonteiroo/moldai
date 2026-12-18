@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 580" fill="none">
+  <defs>
+    <pattern id="paper" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M0 32V0H32" stroke="#ffffff" opacity=".16"/>
+      <path d="M0 3V0H3" stroke="#ffffff" opacity=".42"/>
+    </pattern>
+    <pattern id="ruler" width="64" height="18" patternUnits="userSpaceOnUse">
+      <path d="M1 0V17M9 0V6M17 0V6M25 0V6M33 0V11M41 0V6M49 0V6M57 0V6" stroke="#c79682"/>
+    </pattern>
+    <g id="bodice" stroke="#ffffff" stroke-width="1.6">
+      <path fill="#a23521" d="M0 113Q70 106 82 0L180 29Q150 174 242 181L207 415Q96 438 0 421Z"/>
+      <path stroke-dasharray="6 5" d="M10 122Q76 115 91 13L168 36Q142 173 230 190L198 406Q97 425 10 412Z"/>
+      <path d="M88 427L116 234L128 426M233 232L139 227L229 255M54 174V358M46 191L54 174L62 191M46 341L54 358L62 341"/>
+      <path opacity=".6" stroke-dasharray="12 4 2 4" d="M-18 226H262M115 2V452M-15 113H211"/>
+      <path d="M201 316h24M202 324h22M154 13l-6 20"/>
+      <circle cx="116" cy="227" r="5"/>
+    </g>
+  </defs>
+  <path fill="#25231f" d="M0 0H640V580H0Z"/>
+  <path fill="url(#paper)" d="M0 0H640V580H0Z"/>
+  <g transform="translate(79 43) rotate(12 120 211)">
+    <use href="#bodice"/>
+  </g>
+  <g transform="translate(553 96) scale(-1 1) rotate(-8 120 211)">
+    <use href="#bodice"/>
+  </g>
+  <path fill="url(#ruler)" d="M0 0H640V18H0Z"/>
+  <path fill="url(#ruler)" transform="rotate(180 320 290)" d="M0 0H640V18H0Z"/>
+</svg>

@@ -142,6 +142,10 @@ vi.mock("@/lib/db/sizeChart", () => ({
 vi.mock("@/lib/observability/report", () => ({ reportError: vi.fn() }));
 
 import { POST } from "./route";
+import { toCad } from "@/lib/import/toCad";
+import { documentSchema, projectCad } from "@/lib/cad/document";
+import { getProvider } from "@/lib/ai/provider/registry";
+vi.mock("@/lib/ai/provider/registry", () => ({ getProvider: vi.fn() }));
 import { proposeGarment } from "@/lib/ai";
 import { findReferenceDisagreement } from "@/lib/ai/compareToReference";
 import { requireUser } from "@/lib/auth/guard";
@@ -201,6 +205,68 @@ describe("POST /api/patterns/[id]/generate", () => {
     });
   });
 
+  it("edits a DXF panel directly and rejects obsolete requests without a second charge", async () => {
+    const document = documentSchema.parse(
+      toCad(
+        {
+          insUnits: 4,
+          acadVer: null,
+          truncated: false,
+          unsupported: [],
+          entities: [
+            {
+              kind: "polyline",
+              layer: "CORTE",
+              closed: true,
+              vertices: [
+                [10, 0],
+                [210, 0],
+                [210, 400],
+                [10, 400],
+                [10, 0],
+              ],
+            },
+            { kind: "line", layer: "PIQUE", a: [110, 0], b: [110, 4] },
+          ],
+        },
+        { CORTE: "cut", PIQUE: "notch" },
+        { "0": "Bolso" },
+        0.1,
+      ),
+    );
+    state.cad = { document, revision: 1, sourceVersion: 1 };
+    state.pattern = { ...state.pattern, ...projectCad(document), version: 1 };
+    const propose = vi.fn().mockResolvedValue({
+      toolInput: {
+        message: "Ajustei o bolso.",
+        operations: [{ id: "dxf-0", action: "resize", x: 25 }],
+      },
+    });
+    vi.mocked(getProvider).mockReturnValue({
+      id: "local",
+      model: () => "test",
+      propose,
+    });
+    const body = {
+      cadRevision: 1,
+      selectedPieceId: "dxf-0",
+      message: "Aumente para 25 cm de largura",
+    };
+    const response = await POST(req(body), ctx());
+    const data = await response.json();
+    expect(data.status).toBe("ok");
+    expect(propose.mock.calls[0][0].systemDynamic).toContain("Bolso");
+    expect(data.cad.revision).toBe(2);
+    expect(data.cad.document.panels[0].points[1].x).toBe(25);
+    expect(data.cad.document.panels[0].notches[0].t).toBeCloseTo(0.5);
+    expect(data.state.pattern.pieces[0].vertices[1].x).toBe(116);
+    expect(mockPropose).not.toHaveBeenCalled();
+    expect(recordVersion).toHaveBeenCalledOnce();
+    const after = wallet.balance;
+    expect((await POST(req(body), ctx())).status).toBe(409);
+    expect(wallet.balance).toBe(after);
+    expect(propose).toHaveBeenCalledOnce();
+  });
   // #39: this used to debit then immediately refund -- a real debit+refund
   // pair on the append-only ledger, not a no-op, which is exactly what made
   // "Uso recente" show three vague prompts as three real charges. `ask` is
@@ -1996,140 +2062,18 @@ describe("POST /api/patterns/[id]/generate", () => {
     expect((await res.json()).error).toBe("service_unavailable");
   });
 
-  // #269 Fase 5: the new-pattern form's own engine Select.
-  describe("engine selection", () => {
-    it("refuses a present, unrecognized engine before any lock or debit", async () => {
-      const balanceBefore = wallet.balance;
-      const res = await POST(
-        req({ message: "um casaco", engine: "photoshop" }),
-        ctx(),
-      );
-      expect(res.status).toBe(400);
-      expect((await res.json()).error).toBe("invalid_engine");
-      expect(mockPropose).not.toHaveBeenCalled();
-      expect(wallet.balance).toBe(balanceBefore);
-    });
-
-    it("freezes the chosen engine on this pattern's first draft, and the AI call already sees it", async () => {
-      let engineSeenByAi: string | undefined;
-      mockPropose.mockImplementation(async (s: PatternState) => {
-        engineSeenByAi = s.pattern.engine;
-        return {
-          decision: "apply",
-          spec: {
-            type: "coat",
-            gender: "female",
-            measurementOverrides: {},
-            style: {},
-          },
-          assistantMessage: "Pronto",
-        };
-      });
-
-      await POST(req({ message: "um casaco", engine: "freesewing" }), ctx());
-
-      // Set before proposeGarment ran, not only afterward by
-      // seedPatternSizeSnapshot -- a fresh freesewing-only request (e.g.
-      // "coat") needs the RIGHT tool schema, not the moldai default's.
-      expect(engineSeenByAi).toBe("freesewing");
-      expect(state.pattern.engine).toBe("freesewing");
-    });
-
-    it("defaults to moldai when no engine is sent, same as every other engineFor call site", async () => {
-      mockPropose.mockResolvedValue({
-        decision: "apply",
-        spec: {
-          type: "blouse",
-          gender: "female",
-          measurementOverrides: {},
-          style: {},
-        },
-        assistantMessage: "Pronto",
-      });
-
-      await POST(req({ message: "uma blusa" }), ctx());
-
-      expect(state.pattern.engine).toBe("moldai");
-    });
-
-    it("never changes an already-frozen engine, even if a later request sends a different one", async () => {
-      // Pre-drafted with a frozen engine, so pieces.length > 0 and
-      // state.pattern.engine is already set before this request's own apply.
-      state.pattern = {
-        ...state.pattern,
-        engine: "moldai",
-        pieces: [
-          {
-            id: "x",
-            name: "x",
-            qty: 1,
-            outline: { kind: "polygon", points: "0,0" },
-            label: { x: 0, y: 0 },
-            detailRows: [],
-          },
-        ],
-      };
-      mockPropose.mockResolvedValue({
-        decision: "apply",
-        spec: {
-          type: "blouse",
-          gender: "female",
-          measurementOverrides: {},
-          style: {},
-        },
-        assistantMessage: "Pronto",
-      });
-
-      await POST(
-        req({ message: "ajusta a cava", engine: "freesewing" }),
-        ctx(),
-      );
-
-      expect(state.pattern.engine).toBe("moldai");
-    });
-
-    // migration-safety review of this change: the isFirstDraft/engine
-    // mutation runs BEFORE proposeGarment, i.e. before the switch on
-    // decision.decision -- so it lands (and, via withPatternAndWallet's
-    // own `dirty` default, gets saved) on an "ask" turn too, not only on
-    // "apply". That is deliberate (only createFromForm ever sends
-    // `engine`, and it does so on this pattern's first-ever generate call
-    // regardless of what the model decides), but it does mean the engine
-    // can freeze a turn or more before sizeTable/sizeChartName do -- see
-    // lib/types.ts's own updated Pattern.engine doc comment.
-    it("freezes the chosen engine even on an 'ask' turn, before any piece is ever drafted", async () => {
-      mockPropose.mockResolvedValue({
-        decision: "ask",
-        spec: {
-          type: "coat",
-          gender: "female",
-          style: {},
-          measurementOverrides: {},
-        },
-        questions: [{ id: "q0", label: "Manga", options: ["curta", "longa"] }],
-        assistantMessage: "Me conta mais:",
-      });
-
-      await POST(req({ message: "um casaco", engine: "freesewing" }), ctx());
-
-      expect(state.pattern.engine).toBe("freesewing");
-      expect(state.pattern.pieces).toHaveLength(0);
-
-      // A later turn on the SAME (still-undrafted) pattern, with no engine
-      // sent this time, keeps seeing the value the first turn already set.
-      mockPropose.mockResolvedValue({
-        decision: "apply",
-        spec: {
-          type: "coat",
-          gender: "female",
-          style: {},
-          measurementOverrides: {},
-        },
-        assistantMessage: "Pronto",
-      });
-      await POST(req({ message: "manga longa" }), ctx());
-      expect(state.pattern.engine).toBe("freesewing");
-    });
+  describe("drafting engine", () => {
+    it.each(["photoshop", "freesewing"])(
+      "refuses %s before any lock or debit",
+      async (engine) => {
+        const balanceBefore = wallet.balance;
+        const res = await POST(req({ message: "um casaco", engine }), ctx());
+        expect(res.status).toBe(400);
+        expect((await res.json()).error).toBe("invalid_engine");
+        expect(mockPropose).not.toHaveBeenCalled();
+        expect(wallet.balance).toBe(balanceBefore);
+      },
+    );
   });
 
   // #264: comparing the drafted result against an attached reference image.

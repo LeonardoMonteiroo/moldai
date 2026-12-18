@@ -9,6 +9,67 @@ const SPEC = {
 };
 
 describe("resolveDecision", () => {
+  it.each([
+    ["tshirt", "darts", false],
+    ["blouse", "waistband", "none"],
+    ["dress", "waistband", "none"],
+  ] as const)(
+    "omits irrelevant %s.%s without an adjustment",
+    (type, key, value) => {
+      const spec = {
+        ...SPEC,
+        type,
+        style: { [key]: value, seamAllowanceCm: 1 },
+      };
+      const result = resolveDecision(
+        { decision: "apply", spec, assistantMessage: "OK" },
+        false,
+      );
+      expect(result.spec.style).not.toHaveProperty(key);
+      expect(result.spec.style.seamAllowanceCm).toBe(1);
+      expect(result.adjustments).toBeUndefined();
+      expect(spec.style[key]).toBe(value);
+    },
+  );
+
+  it.each(["none", "short", "long"])(
+    "checks a neutral cuff against sleeve=%s",
+    (sleeve) => {
+      const result = resolveDecision(
+        {
+          decision: "apply",
+          spec: { ...SPEC, type: "dress", style: { sleeve, cuff: "none" } },
+          assistantMessage: "OK",
+        },
+        false,
+      );
+      expect(result.spec.style.cuff).toBe(
+        sleeve === "long" ? "none" : undefined,
+      );
+    },
+  );
+
+  it.each([
+    ["blouse", { darts: false, collar: "none" }],
+    ["skirt", { waistband: "none" }],
+    ["tshirt", { stretch: "none" }],
+    ["dress", { waistband: "straight" }],
+    ["tshirt", { darts: true }],
+  ] as const)(
+    "keeps applicable choices and reportable requests on %s",
+    (type, style) => {
+      const result = resolveDecision(
+        {
+          decision: "apply",
+          spec: { ...SPEC, type, style },
+          assistantMessage: "OK",
+        },
+        false,
+      );
+      expect(result.spec.style).toMatchObject(style);
+    },
+  );
+
   it("keeps ask with validated questions", () => {
     const d = resolveDecision(
       {

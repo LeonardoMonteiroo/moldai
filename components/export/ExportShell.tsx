@@ -166,7 +166,7 @@ export function ExportShell({
         </div>
       ) : (
         <ScrollArea className="bg-paper min-h-0 flex-1">
-          <div className="mx-auto flex max-w-[820px] flex-col gap-4 px-[24px] py-[22px]">
+          <div className="mx-auto flex max-w-[960px] flex-col gap-6 p-4 sm:p-8">
             {presetLoadError && (
               <span
                 role="alert"

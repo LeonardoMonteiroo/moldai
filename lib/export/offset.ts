@@ -4,6 +4,7 @@ import {
   type Pt,
 } from "@/lib/draft/core";
 import { flattenCubic, TOL_CM } from "./bezier";
+import { removeOffsetLoops } from "@/cad/src/editor/pattern-geometry";
 
 // #123: turns the seam-allowance annotation (`GarmentStyle.seamAllowanceCm`,
 // used until now purely as a `detailRow` value nothing exported ever
@@ -51,7 +52,7 @@ import { flattenCubic, TOL_CM } from "./bezier";
 // is one negated sign off the winding-derived outward direction (see
 // offsetOutlineCm's body), not a second implementation.
 //
-// Known limitation, inherited from the SAME repair `removeSelfCrossingLoops`
+// Known limitation, inherited from the SAME repair `removeOffsetLoops`
 // already accepts for "outward" (see its own comment below): that repair's
 // "keep the larger split fragment" heuristic was validated against a shape
 // GROWING (a piece's own outer boundary, where the real result is always the
@@ -90,7 +91,7 @@ export function offsetOutlineCm(
   // +1 exactly when the outline's own winding and the requested direction
   // agree; either one being reversed flips it (and both reversed cancel).
   const sign = isCanonicalWinding(ptsCm) === (direction === "outward") ? 1 : -1;
-  return removeSelfCrossingLoops(joinOffsetLines(segs, sign));
+  return removeOffsetLoops(joinOffsetLines(segs, sign));
 }
 
 interface FineSeg {
@@ -190,76 +191,4 @@ function joinOffsetLines(
     out.push(lineLine(prev[0], prev[1], cur[0], cur[1]) ?? cur[0]);
   }
   return out;
-}
-
-function crossSign(
-  o: { x: number; y: number },
-  p: { x: number; y: number },
-  q: { x: number; y: number },
-): number {
-  return (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
-}
-
-// Proper crossing only (endpoints touching doesn't count) -- the same test
-// model.test.ts's own verification independently re-derives.
-function properlyIntersects(
-  a1: { x: number; y: number },
-  a2: { x: number; y: number },
-  b1: { x: number; y: number },
-  b2: { x: number; y: number },
-): boolean {
-  const d1 = crossSign(b1, b2, a1),
-    d2 = crossSign(b1, b2, a2);
-  const d3 = crossSign(a1, a2, b1),
-    d4 = crossSign(a1, a2, b2);
-  return (
-    ((d1 > 1e-9 && d2 < -1e-9) || (d1 < -1e-9 && d2 > 1e-9)) &&
-    ((d3 > 1e-9 && d4 < -1e-9) || (d3 < -1e-9 && d4 > 1e-9))
-  );
-}
-
-// A very acute reflex corner (a deep, narrow V-neck's apex is the case that
-// actually reaches this: STYLE_LIMITS.necklineDepthCm.max) can trim its two
-// *adjacent* offset lines correctly and still leave a small self-crossing
-// loop further along the boundary, where the offset curve wraps back on
-// itself near the same sharp point from the other side -- a real limitation
-// of per-vertex miter offsetting, not something joinOffsetLines' adjacent-
-// pair intersections can see. This repairs it the way production polygon-
-// offset libraries do: find any two (non-adjacent) edges that actually
-// cross, cut the loop between them at that crossing point, and keep
-// whichever of the two resulting pieces is *larger* -- the small one is the
-// spurious loop, the large one is the real boundary. Repeats until no
-// crossing remains (each pass strictly removes at least one vertex).
-function removeSelfCrossingLoops(
-  pts: { x: number; y: number }[],
-): { x: number; y: number }[] {
-  let points = pts;
-  for (let pass = 0; pass < pts.length; pass++) {
-    const n = points.length;
-    let didRemove = false;
-    for (let i = 0; i < n && !didRemove; i++) {
-      const a1 = points[i],
-        a2 = points[(i + 1) % n];
-      for (let j = i + 2; j < n; j++) {
-        if (i === 0 && j === n - 1) continue; // adjacent via wraparound
-        const b1 = points[j],
-          b2 = points[(j + 1) % n];
-        if (!properlyIntersects(a1, a2, b1, b2)) continue;
-        const hit = lineLine(a1, a2, b1, b2);
-        if (!hit) continue;
-        const keepMiddle = [hit, ...points.slice(i + 1, j + 1)];
-        const keepOutside = [
-          ...points.slice(0, i + 1),
-          hit,
-          ...points.slice(j + 1),
-        ];
-        points =
-          keepMiddle.length >= keepOutside.length ? keepMiddle : keepOutside;
-        didRemove = true;
-        break;
-      }
-    }
-    if (!didRemove) break;
-  }
-  return points;
 }

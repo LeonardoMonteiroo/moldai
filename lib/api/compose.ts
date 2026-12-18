@@ -25,7 +25,9 @@ export function composeEditorState(
   updatedAt: Date = now,
 ): EditorState {
   return {
-    ...patternState,
+    // CAD is loaded separately so editor mutations never echo a large drawing.
+    chat: patternState.chat,
+    conflict: patternState.conflict,
     pattern: { ...patternState.pattern, updatedAt: updatedAt.toISOString() },
     credits: buildCredits(wallet, now),
   };

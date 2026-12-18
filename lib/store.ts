@@ -41,6 +41,11 @@ const CLOSED_PAYWALL: PaywallState = {
 };
 
 interface EditorStore {
+  cadSession?: {
+    patternId: string;
+    prepare(persistSeed?: boolean): Promise<number>;
+    receive(snapshot: NonNullable<import("./types").PatternState["cad"]>): void;
+  };
   ready: boolean;
   /**
    * Wire error code of the last failed call, or null. Every action funnels its
@@ -302,7 +307,12 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
 
     let result: Awaited<ReturnType<typeof api.generate>>;
     try {
+      const session = get().cadSession;
+      const revision =
+        session?.patternId === patternId ? await session.prepare() : undefined;
+      if (get().generationRequestId !== requestId) return;
       result = await api.generate(patternId, message, {
+        ...(revision === undefined ? {} : { cadRevision: revision }),
         answering: opts?.answering,
         // Spread rather than assigned, so a text-only send carries no
         // `images` key at all -- the route refuses an empty list.
@@ -369,9 +379,14 @@ export const useEditorStore = create<EditorStore>((set, get) => ({
     }
 
     const prevVersion = get().pattern?.version;
+    const session = get().cadSession;
+    if (result.cad && session?.patternId === patternId)
+      session.receive(result.cad);
     applyState(set, result.state);
     const shouldSelectFirst =
-      !get().selectedPieceId && result.state.pattern.pieces.length > 0;
+      !get().cadSession &&
+      !get().selectedPieceId &&
+      result.state.pattern.pieces.length > 0;
     set({
       // A canceled request is reconciled silently: cancelGeneration already
       // put generationStatus back to "idle", and touching it here would

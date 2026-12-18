@@ -1,68 +1,49 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { COSTS } from "@/lib/types";
-import { EXPORT_FORMATS } from "@/lib/export/formats";
+import { Ruler, LayoutList, Layers3, Printer, Move } from "lucide-react";
 import { Reveal } from "./reveal";
+import styles from "./cad-landing.module.css";
 
-// A2 #7 / A5: outcome-driven benefits, bold benefit then the proof or
-// detail. Every number rendered here is read from the constant the app
-// actually bills or exports by (COSTS, EXPORT_FORMATS) rather than typed
-// into the catalog -- the same rule the pricing page follows, so a change to
-// what a graduation costs can never leave a stale promise on the landing
-// page.
-//
-// A4 puts proof next to the claim it supports, which is why each card
-// carries its own concrete detail rather than the page collecting them into
-// a separate proof block.
-const BENEFITS = [
-  "seamCheck",
-  "sizeChart",
-  "grading",
-  "export",
-  "correction",
+const benefits = [
+  { key: "seamCheck", Icon: Ruler },
+  { key: "sizeChart", Icon: LayoutList },
+  { key: "grading", Icon: Layers3 },
+  { key: "export", Icon: Printer },
+  { key: "correction", Icon: Move },
 ] as const;
 
 export function BenefitsSection() {
   const t = useTranslations("Landing");
-
-  // The three values any benefit body may interpolate. Passed to every
-  // t() call because next-intl resolves only the placeholders a given
-  // string actually contains.
-  const values = {
-    adjust: COSTS.adjust,
-    graduate: COSTS.graduate,
-    formats: EXPORT_FORMATS.length,
-  };
-
   return (
-    <section className="bg-surface">
-      <div className="mx-auto flex max-w-[1160px] flex-col gap-12 px-4 py-24 sm:px-6">
+    <section className="bg-surface border-border border-t">
+      <div className="mx-auto grid max-w-[1160px] gap-8 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_2fr] lg:gap-12">
         <Reveal className="flex flex-col gap-3">
-          <span className="text-olive tracking-eyebrow text-sm font-semibold uppercase">
+          <p className="text-olive tracking-eyebrow text-xs font-semibold uppercase">
             {t("benefits.eyebrow")}
-          </span>
-          <h2 className="max-w-[680px] text-3xl font-semibold text-balance sm:text-4xl">
+          </p>
+          <h2
+            className={`${styles.heading} text-4xl font-semibold text-balance sm:text-5xl`}
+          >
             {t("benefits.sectionTitle")}
           </h2>
         </Reveal>
-
-        <div className="grid gap-6 md:grid-cols-2">
-          {BENEFITS.map((key, i) => (
+        <div className={`${styles.featureList} grid`}>
+          {benefits.map(({ key, Icon }, index) => (
             <Reveal
               key={key}
-              delayMs={i * 60}
-              // rounded-2xl (16px) outer with 24px of padding: the gap is not
-              // under 32px, so B3's nested radius formula does not apply and
-              // nothing inside inherits a derived radius.
-              className="border-border bg-surface flex flex-col gap-2 rounded-2xl border p-6"
+              delayMs={index * 45}
+              className="border-border grid grid-cols-[auto_1fr] items-start gap-4 border-b py-4"
             >
-              <h3 className="text-lg font-semibold text-pretty">
-                {t(`benefits.${key}.title`, values)}
-              </h3>
-              <p className="text-muted-2 text-base text-pretty">
-                {t(`benefits.${key}.body`, values)}
-              </p>
+              <Icon aria-hidden className="text-olive shrink-0" size={20} />
+              <div className="flex flex-col gap-2">
+                <h3 className="text-base font-semibold text-balance">
+                  {t(`benefits.${key}.title`)}
+                </h3>
+                <p className="text-muted-2 text-base text-pretty">
+                  {t(`benefits.${key}.body`)}
+                </p>
+              </div>
             </Reveal>
           ))}
         </div>

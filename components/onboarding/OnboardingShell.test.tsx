@@ -47,13 +47,22 @@ async function goToStep2(user: ReturnType<typeof userEvent.setup>) {
   );
 }
 
-async function goToStep3(user: ReturnType<typeof userEvent.setup>) {
+async function goToStep3(
+  user: ReturnType<typeof userEvent.setup>,
+  mode: "manual" | "create" = "create",
+) {
   await goToStep2(user);
   await user.click(
     screen.getAllByRole("button", {
       name: ptBR.Onboarding.continueButton,
     })[0],
   );
+  if (mode === "create")
+    await user.click(
+      screen.getByRole("radio", {
+        name: ptBR.Onboarding.step3.createModeTitle,
+      }),
+    );
 }
 
 describe("OnboardingShell", () => {
@@ -235,7 +244,7 @@ describe("OnboardingShell", () => {
     expect(api.completeOnboarding).toHaveBeenCalledWith("brand");
   });
 
-  it("allows keyboard switching without losing a typed description and shows import cost", async () => {
+  it("allows keyboard switching without losing a typed description and shows direct DXF import", async () => {
     const user = userEvent.setup();
     renderWithIntl(<OnboardingShell credits={CREDITS} />);
     await goToStep3(user);
@@ -245,7 +254,7 @@ describe("OnboardingShell", () => {
       "Saia longa",
     );
     screen.getByRole("radio", { name: step.createModeTitle }).focus();
-    await user.keyboard("{ArrowRight}");
+    await user.keyboard("{ArrowLeft}");
     expect(
       screen.getByRole("radio", { name: step.importModeTitle }),
     ).toBeChecked();
@@ -254,9 +263,28 @@ describe("OnboardingShell", () => {
         translatorFor("Onboarding")("step3.importCost", { cost: COSTS.adjust }),
       ),
     ).toBeVisible();
-    await user.keyboard("{ArrowLeft}");
+    await user.keyboard("{ArrowRight}");
     expect(screen.getByPlaceholderText(step.placeholder)).toHaveValue(
       "Saia longa",
+    );
+    expect(api.generate).not.toHaveBeenCalled();
+  });
+
+  it("opens a blank CAD by default without a generation", async () => {
+    const user = userEvent.setup();
+    vi.mocked(api.createPattern).mockResolvedValue({ id: "manual-p1" });
+    renderWithIntl(<OnboardingShell credits={CREDITS} />);
+    await goToStep3(user, "manual");
+    expect(
+      screen.getByRole("radio", {
+        name: ptBR.Onboarding.step3.manualModeTitle,
+      }),
+    ).toBeChecked();
+    await user.click(
+      screen.getByRole("button", { name: ptBR.Onboarding.step3.manualCta }),
+    );
+    await waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/pattern/manual-p1"),
     );
     expect(api.generate).not.toHaveBeenCalled();
   });
