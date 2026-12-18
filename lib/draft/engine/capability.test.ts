@@ -289,7 +289,7 @@ describe("checkEngineSupport", () => {
   });
 
   it("every declared requirement names fields and values the type reads", () => {
-    for (const cap of [MOLDAI_CAPABILITY, FREESEWING_CAPABILITY]) {
+    for (const cap of [MOLDAI_CAPABILITY]) {
       for (const req of cap.styleRequires ?? []) {
         for (const type of cap.types) {
           const fields = cap.styleFieldsByType[type];

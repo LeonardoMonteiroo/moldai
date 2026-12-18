@@ -55,13 +55,11 @@ describe("buildSpecParams (#332)", () => {
   it("omits pleats a circle skirt means were never drafted", () => {
     const circle = buildSpecParams(
       spec({ type: "skirt", style: { skirt: "circle", pleats: "box" } }),
-      "moldai",
     );
     expect(circle.map((p) => p.field)).toEqual(["skirt"]);
 
     const aLine = buildSpecParams(
       spec({ type: "skirt", style: { skirt: "a-line", pleats: "box" } }),
-      "moldai",
     );
     expect(aLine.map((p) => p.field)).toEqual(["skirt", "pleats"]);
   });
